@@ -26,6 +26,12 @@ If the precheck passes, continue.
 > ends up with no entry. If you're merging and carrying straight on, use
 > `/session-handoff` instead: it writes immediately instead of waiting on you.
 
+> **For a session working from a brief** (`start_session`, a task chip): this
+> command is the close. Where the desktop app wants one closing question on
+> your last line, that question is the confirmation below — not "drafts are
+> ready, write them?" as a separate step, and not "what next?". Answer it,
+> write, echo the next-session prompt, stop. See `feedback_session_scope`.
+
 We're wrapping up this session. Help me apply the end-of-session hygiene.
 Do NOT edit any files yet — draft everything, show me, and wait for my
 confirmation before writing anything.
