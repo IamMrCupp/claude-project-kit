@@ -20,6 +20,8 @@
 #     work on main" rule. Same wire-once pattern as the commit-format hook
 #     — install + add the snippet in SETUP.md → "Optional branch-first
 #     enforcement hook" (closes #248; sibling of #236).
+#   - check-autonomy-scope.sh — read-only lint that flags an autonomy memory
+#     ("keep rolling") with no scope line (#289).
 #   - check-convention-drift.sh — read-only lint that flags when a CONTEXT.md
 #     convention (e.g. merge strategy) contradicts the auto-memory feedback_*
 #     that owns it. Invoked by /session-verify; optional pre-commit/pre-push
@@ -63,6 +65,7 @@ SHIPPED_SCRIPTS=(
   block-forbidden-commit-patterns.sh
   block-edit-on-protected-branch.sh
   check-convention-drift.sh
+  check-autonomy-scope.sh
   kit-session-start.sh
   lib/infer.sh
 )

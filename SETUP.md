@@ -402,6 +402,11 @@ Unlike the commit-format and branch-first hooks, this one is **not** a Claude Co
 
 ---
 
+
+## Optional: autonomy-scope check
+
+Projects often add an autonomy memory such as "keep rolling through checklist items, don't stop to ask". Without limits, a spawned session reads it as permission to keep building whatever is nearby ([#286](https://github.com/IamMrCupp/claude-project-kit/issues/286), [#289](https://github.com/IamMrCupp/claude-project-kit/issues/289)). The kit ships `memory-templates/feedback_keep_rolling.md` as the safe shape — whose items, where it stops, how it fits issue-first and the session's scope — and `scripts/check-autonomy-scope.sh`, a **read-only** lint that flags any `feedback_*.md` in the repo's auto-memory that tells the model to keep going but never says where that stops. Installed by `install-scripts.sh`; the SessionStart hook runs every installed `check-*.sh` and reports a `Lint FLAG` line when one trips.
+
 ## Manual alternative
 
 If you can't run `bootstrap.sh` (no Bash available, restricted environment, or you just want to see what it does) **or** you'd rather fill the templates by hand instead of running the seed prompt, perform the same work manually.
