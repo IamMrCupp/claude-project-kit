@@ -71,6 +71,7 @@ Every `.bats` file under `tests/` and every `.exp` under `tests/interactive/` ap
 | File | Covers |
 |---|---|
 | `archive_ticket.bats` | `archive-ticket.sh` — move a resolved ticket scratchpad into `tickets/archive/` |
+| `check_autonomy_scope.bats` | `check-autonomy-scope.sh` — autonomy memories ("keep rolling") must carry a scope line |
 | `check_convention_drift.bats` | `check-convention-drift.sh` — `CONTEXT.md` vs auto-memory convention drift |
 | `convert_to_shared.bats` | `convert-to-shared.sh` — migrate a per-repo working folder out of a workspace |
 | `infer_working_folder.bats` | `lib/infer.sh::infer_working_folder` — read the auto-memory pointer |

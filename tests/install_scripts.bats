@@ -89,6 +89,15 @@ teardown() {
   [ "$status" -eq 0 ]
 }
 
+@test "install-scripts.sh installs check-autonomy-scope.sh and it runs from the install location (#289)" {
+  run "$INSTALL" --global
+  [ "$status" -eq 0 ]
+  [ -f "$TEST_HOME/.claude/scripts/check-autonomy-scope.sh" ]
+  [ -x "$TEST_HOME/.claude/scripts/check-autonomy-scope.sh" ]
+  run "$TEST_HOME/.claude/scripts/check-autonomy-scope.sh" "$TEST_TMP/nope"
+  [ "$status" -eq 0 ]
+}
+
 @test "install-scripts.sh installs the SessionStart grounding hook (#266)" {
   run "$INSTALL" --global
   [ "$status" -eq 0 ]

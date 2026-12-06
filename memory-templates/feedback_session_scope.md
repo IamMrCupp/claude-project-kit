@@ -15,5 +15,5 @@ Four rules bind a session that was started from a brief — a `start_session` br
 
 **How to apply:**
 - **Writing a brief:** paste the scope block from [[feedback_chips_use_the_kit]] into `prompt` (and into `background` for a `fresh` start — the constraints belong there, not only the goal). A brief that *does* want the session to open follow-ups or touch a shared resource says so explicitly, by name.
-- **Working from a brief:** when you notice work outside it, write the issue (or a line for the report) and go back to the brief. Autonomy memories such as "keep rolling through the checklist" mean the next item in *this* brief or *this* phase checklist, never the next thing you found.
+- **Working from a brief:** when you notice work outside it, write the issue (or a line for the report) and go back to the brief. Autonomy memories such as "keep rolling through the checklist" mean the next item in *this* brief or *this* phase checklist, never the next thing you found ([[feedback_keep_rolling]]).
 - **Reporting:** the report names what landed (branch, PR), what did not and why, and what was filed. Then `/session-end`, then its confirmation, then stop.

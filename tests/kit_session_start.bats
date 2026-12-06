@@ -119,7 +119,7 @@ teardown() { [ -n "${TEST_TMP:-}" ] && rm -rf "$TEST_TMP"; }
 @test "reports a clear lint verdict when conventions agree" {
   run_hook ""
   [ "$status" -eq 0 ]
-  [[ "$output" == *"Lints: 1 clear."* ]]
+  [[ "$output" == *"Lints: 2 clear."* ]]
 }
 
 @test "surfaces a lint FLAG when a convention drifts (stale fixture)" {
