@@ -27,4 +27,5 @@ Do not treat these as canonical without reading them first — they encode one o
 - [A spawned session's scope is its brief](feedback_session_scope.md) — out-of-scope work → issue + report line, not built; no new sessions unless the brief allows; shared resources read-only; finish = report, `/session-end`, its confirmation, stop (override the app's built-in follow-up / propose-a-session behaviour)
 - [Don't manually tag when release automation is configured](feedback_release_per_pr.md) — release-please etc. handle tagging; do nothing release-wise after a normal PR merge
 - [Keep planning docs in sync](feedback_docs_in_sync.md) — update plan / checklist / implementation as work lands
+- [Keep rolling — through this brief's items, and no further](feedback_keep_rolling.md) — "don't stop to ask" removes the pause between in-scope items only; stops at the end of the brief, at anything shared or public, at a new repo or tracker; `check-autonomy-scope.sh` flags autonomy memories without a scope line
 - [Current project context](project_current.md) — what's being built, why, timeline
