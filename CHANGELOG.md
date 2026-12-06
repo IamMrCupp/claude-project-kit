@@ -6,6 +6,31 @@ See [Upgrading an existing project](SETUP.md#upgrading-an-existing-project) for 
 
 ---
 
+## [1.8.0](https://github.com/IamMrCupp/claude-project-kit/compare/v1.7.1...v1.8.0) (2026-12-06)
+
+
+### Features
+
+* **memory:** /session-end is the close for briefed sessions ([#288](https://github.com/IamMrCupp/claude-project-kit/issues/288)) ([017bcfa](https://github.com/IamMrCupp/claude-project-kit/commit/017bcfa58c7e03ca2b81e51af49c79e2bcf8ad5b))
+* **memory:** feedback_keep_rolling — scope line for autonomy memories ([#289](https://github.com/IamMrCupp/claude-project-kit/issues/289)) ([54f4b02](https://github.com/IamMrCupp/claude-project-kit/commit/54f4b02829c809aa233bc246d931e655073559a6))
+* **memory:** feedback_session_scope — a spawned session's scope is its brief ([#286](https://github.com/IamMrCupp/claude-project-kit/issues/286)) ([e4a76c2](https://github.com/IamMrCupp/claude-project-kit/commit/e4a76c2201005e955bca9721f6c05b4bafc35050))
+* **memory:** keep-rolling scope guidance + check-autonomy-scope.sh lint ([#289](https://github.com/IamMrCupp/claude-project-kit/issues/289)) ([7a100ee](https://github.com/IamMrCupp/claude-project-kit/commit/7a100eebc54ce6ce46d1e4d512998306efaf82ff))
+* **memory:** spawned-session contract — scope block, start_session chip rule, /session-end close ([#285](https://github.com/IamMrCupp/claude-project-kit/issues/285) [#286](https://github.com/IamMrCupp/claude-project-kit/issues/286) [#288](https://github.com/IamMrCupp/claude-project-kit/issues/288)) ([d623575](https://github.com/IamMrCupp/claude-project-kit/commit/d623575c8447b597c41cffb5c15cb3c03068ab9b))
+* **scripts:** check-autonomy-scope.sh flags autonomy memories without a scope line ([#289](https://github.com/IamMrCupp/claude-project-kit/issues/289)) ([53d389e](https://github.com/IamMrCupp/claude-project-kit/commit/53d389e27cbe228e2b375a4bc0b3ccecac13b6a3))
+
+
+### Bug Fixes
+
+* **hooks:** SessionStart banner keeps briefs and working rules binding ([#287](https://github.com/IamMrCupp/claude-project-kit/issues/287)) ([cbd82a0](https://github.com/IamMrCupp/claude-project-kit/commit/cbd82a02f2801230d3d5921290b98f3427b97090))
+* **hooks:** SessionStart banner keeps briefs and working rules binding ([#287](https://github.com/IamMrCupp/claude-project-kit/issues/287)) ([8b45623](https://github.com/IamMrCupp/claude-project-kit/commit/8b456238d7bcc1d3dd9bb8fc223db8af42bb1826))
+* **memory:** rewrite the chip rule for start_session with the scope block ([#285](https://github.com/IamMrCupp/claude-project-kit/issues/285)) ([cf9e9c3](https://github.com/IamMrCupp/claude-project-kit/commit/cf9e9c377796082a060ea626d7b41e768e1e1325))
+
+
+### Documentation
+
+* **memory:** kit-vs-app orchestration compatibility list with per-template decisions ([#290](https://github.com/IamMrCupp/claude-project-kit/issues/290)) ([f079dd4](https://github.com/IamMrCupp/claude-project-kit/commit/f079dd4fbefefeb0f29a8691e134d742ecf0f878))
+* **memory:** kit-vs-app orchestration compatibility list with per-template decisions ([#290](https://github.com/IamMrCupp/claude-project-kit/issues/290)) ([6041e25](https://github.com/IamMrCupp/claude-project-kit/commit/6041e25f279e68f945ccdf2bf346846a8fee0976))
+
 ## [1.7.1](https://github.com/IamMrCupp/claude-project-kit/compare/v1.7.0...v1.7.1) (2026-11-12)
 
 
