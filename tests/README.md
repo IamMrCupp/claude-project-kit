@@ -113,6 +113,7 @@ Every `.bats` file under `tests/` and every `.exp` under `tests/interactive/` ap
 | `memory_templates_overrides.bats` | `MEMORY.md` index lines flag harness-default overrides |
 | `memory_template_chips.bats` | `feedback_chips_use_the_kit.md` starter; every shipped memory template is indexed |
 | `memory_example_in_sync.bats` | the widget-tracker memory example and this table match what the kit ships |
+| `kit_app_compatibility.bats` | `docs/kit-vs-app-compatibility.md` names only shipped templates; conflicting templates carry their "When the app says otherwise" note |
 | `ci_path_filter.bats` | `bats.yml`'s `pull_request` path filter covers every path the suite reads |
 
 ### Interactive (expect)

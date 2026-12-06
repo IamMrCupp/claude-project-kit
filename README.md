@@ -212,6 +212,7 @@ Works the same for greenfield repos and ones you're adopting it on mid-stream �
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Adding tracker / CI variants, running the Bats suite, PR shape |
 | [SECURITY.md](SECURITY.md) | Vulnerability reporting |
 | [docs/adr/](docs/adr/) | Architecture Decision Records — why the kit's structural decisions look the way they do |
+| [docs/kit-vs-app-compatibility.md](docs/kit-vs-app-compatibility.md) | Which rule wins when a kit memory and the Claude desktop app's own orchestration instructions disagree — and when to re-check |
 
 ## When to update this framework
 

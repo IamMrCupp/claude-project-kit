@@ -4,7 +4,7 @@ description: A session started from a brief does the work in the brief and nothi
 type: feedback
 ---
 
-Four rules bind a session that was started from a brief — a `start_session` brief, an older `spawn_task` chip, or a prompt pasted into a fresh session. They override the desktop app's own instructions, which tell every session to decide unasked whether its work left a follow-up, to propose or start a session for it, and to end each turn with a closing question of its own. Those instructions are written for a session the user is steering. A spawned session is steered by its brief.
+Four rules bind a session that was started from a brief — a `start_session` brief, an older `spawn_task` chip, or a prompt pasted into a fresh session. They override the desktop app's own instructions (see `docs/kit-vs-app-compatibility.md`), which tell every session to decide unasked whether its work left a follow-up, to propose or start a session for it, and to end each turn with a closing question of its own. Those instructions are written for a session the user is steering. A spawned session is steered by its brief.
 
 1. **Scope is the brief.** The work is what the brief describes, in the files and repos it names. Anything found along the way — a bug nearby, an adjacent feature, another repo's issue, the "obvious next step" — is filed as an issue when the tracker is yours ([[feedback_no_tracker_creation]]) and goes in the report. It does not get built. If the brief cannot be done without stepping outside it, stop and say so rather than widen it.
 2. **No new sessions.** A spawned session does not start, fork, or propose sessions unless its brief says it may. Follow-ups for the parent go in the report; the parent decides.

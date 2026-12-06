@@ -1,6 +1,6 @@
 ---
 name: Watch CI runs in the background and surface failures before the user does
-description: After pushing to a PR with active CI, spawn `gh run watch --exit-status` in background mode. A PR isn't "done" until checks are green — never claim success without watching.
+description: After pushing to a PR with active CI, spawn `gh run watch --exit-status` in background mode. A PR isn't "done" until checks are green — never claim success without watching. When the desktop app is already watching the PR (Auto-fix bound), don't spawn a watcher — but still read `gh pr checks` once before merging or reporting done, because the app never wakes on green.
 type: feedback
 ---
 
@@ -26,3 +26,5 @@ Run with `run_in_background: true` on the Bash tool. The harness delivers a task
 - If a check fails, surface it immediately with the failing log, propose a fix, and re-watch after the fix push. Don't wait for the user to ask.
 - When a PR is finalized and all CI is green, no further watching needed.
 - Read the notification's output file to see the tail of `gh run watch` — it shows final step status.
+
+**When the app says otherwise** (see `docs/kit-vs-app-compatibility.md`): the Claude desktop app watches each pull request it has bound (Auto-fix) and wakes the session on CI failures, merge conflicts, and review comments, and its own instructions say never to poll CI yourself. In that case **defer**: don't spawn `gh run watch`. The app does not wake on *green*, so the "never claim success without watching" half of this rule still applies — before merging or reporting a PR as done, read `gh pr checks <n>` (or the PR's `mergeStateStatus`) once, in the same turn. Without an app watcher — the CLI, a cloud session, a repo the app has not bound — this rule stands as written.

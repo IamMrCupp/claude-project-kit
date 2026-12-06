@@ -300,6 +300,8 @@ Read, don't copy.
 
 The kit's own development follows these conventions, so the repo is a worked example of the conventions in action.
 
+Where a convention touches orchestration — spawning sessions, watching CI, pushing, session end — the Claude desktop app has instructions of its own, and the more recent one tends to win silently. [docs/kit-vs-app-compatibility.md](docs/kit-vs-app-compatibility.md) lists every such kit rule and states which side wins; the decision is also written into the template it applies to, and `tests/kit_app_compatibility.bats` keeps the two in step. Re-check it after app updates ([#290](https://github.com/IamMrCupp/claude-project-kit/issues/290)).
+
 ### Commit-format enforcement hook (optional, recommended)
 
 For the commit-format subset of `CONVENTIONS.md` (no `Co-Authored-By: Claude` trailers, no `--no-verify` / `--no-gpg-sign` / `commit.gpgsign=false` bypasses, no "Generated with Claude Code" / 🤖 markers), memory and prose are guidance — they're not always enough across long or fresh sessions. The kit ships `scripts/block-forbidden-commit-patterns.sh` as a Claude Code `PreToolUse` hook that **blocks** forbidden Bash commands at the harness level, before they reach your repo. The model sees the denial reason (which pattern matched + the canonical commit form) and corrects.

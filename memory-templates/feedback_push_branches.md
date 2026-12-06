@@ -19,3 +19,5 @@ No confirmation prompt needed for the first push or subsequent pushes on the sam
 - Force-push (`--force`, `--force-with-lease`): confirm first — say what you're about to force-push and why
 - Push to `main` / default branch: refuse unless explicitly authorized for this specific push. Prefer a PR.
 - If the push fails (non-fast-forward, auth, etc.), surface the error — don't auto-retry with `--force`
+
+**When the app says otherwise** (see `docs/kit-vs-app-compatibility.md`): the Claude desktop app's built-in instructions say to commit or push only when the user asks. In a kit project this rule wins — a feature-branch push after a commit is the default. Force-push and push-to-main keep their confirmation.
