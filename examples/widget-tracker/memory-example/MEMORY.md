@@ -24,4 +24,5 @@
 - `feedback_no_tracker_creation.md` — issue-first when you own the tracker; read/reference only when you don't
 - `feedback_release_per_pr.md` — release automation handles tagging; nothing release-wise by hand after a merge
 - `feedback_docs_in_sync.md` — update plan / checklist / implementation as work lands
-- `feedback_chips_use_the_kit.md` — spawned task chips open with `/session-start`, the memory rules, issue-first, `/session-end`
+- `feedback_chips_use_the_kit.md` — `start_session` briefs open with `/session-start`, the memory rules, issue-first, `/session-end` as the close, then the scope block
+- `feedback_session_scope.md` — a spawned session's scope is its brief: out-of-scope work is filed not built, no new sessions, shared resources read-only, finish with `/session-end`
