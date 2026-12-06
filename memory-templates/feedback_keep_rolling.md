@@ -24,3 +24,4 @@ At each of those, stop and report. "Keep rolling" resumes when the user says so.
 - Copy this file as-is into a project that wants autonomy between items. Edit the first line to match the phrase the project uses ("keep rolling", "work the checklist", "don't stop to ask"); keep the limits.
 - Any project-written autonomy memory — one whose body says to keep going, work through items, or not stop to ask — needs a scope line of its own: whose items, where it stops. `check-autonomy-scope.sh` (run by the SessionStart hook and `/session-verify`) flags one that lacks it.
 - When a brief and an autonomy memory disagree about what "next" is, the brief wins. The memory sets the pace, not the scope.
+- When the app says otherwise (its autonomy guidance says to act without asking on steps that follow from the request), this memory narrows it to in-scope items — see `docs/kit-vs-app-compatibility.md`.

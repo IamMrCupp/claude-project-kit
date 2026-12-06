@@ -22,6 +22,7 @@ on:
       - 'FEATURES.md'
       - 'PROMPTS.md'
       - 'SETUP.md'
+      - 'README.md'
       - '.github/workflows/bats.yml'
 
 permissions:
