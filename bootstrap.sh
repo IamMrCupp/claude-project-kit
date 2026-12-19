@@ -88,6 +88,14 @@ Options:
                      re-runs detect the existing block and skip. The kit's
                      stance: .claude/ stays local to the user, never
                      committed to the source-code repo.
+  --no-claude-local  Skip writing the kit-managed rules block to the repo's
+                     CLAUDE.local.md. By default bootstrap mirrors a one-line
+                     digest of each feedback_* auto-memory rule into
+                     CLAUDE.local.md (via scripts/sync-rules.sh), because
+                     Claude Code treats auto-memory as notes, not
+                     instructions, since 2.1.348. CLAUDE.local.md is
+                     personal and git-ignored by the kit's .gitignore block.
+                     Also skipped by --skip-memory.
   --with-labels      Opt-in: create a standard triage label scheme on the
                      repo via \`gh label create\` (type:*, priority:P0-P2,
                      blocker, decision-needed, phase-0/-1). OFF by default —
@@ -925,6 +933,8 @@ emit_gitignore_block() {
   echo "# Local-only Claude Code state — installed globally via install-commands.sh"
   echo "# or scoped per-project, but never committed to the source-code repo."
   echo ".claude/"
+  echo "# Personal Claude instructions, incl. the kit's working-rules digest (sync-rules.sh)."
+  echo "CLAUDE.local.md"
   echo
   echo "# macOS"
   echo ".DS_Store"
@@ -985,6 +995,7 @@ update_repo_gitignore() {
 SKIP_MEMORY=0
 SKIP_SCRIPTS=0
 SKIP_GITIGNORE=0
+SKIP_CLAUDE_LOCAL=0
 FORCE=0
 DRY_RUN=0
 WORKSPACE_MODE=0
@@ -1049,6 +1060,7 @@ while [ $# -gt 0 ]; do
     --skip-memory) SKIP_MEMORY=1; shift ;;
     --skip-scripts) SKIP_SCRIPTS=1; shift ;;
     --no-gitignore) SKIP_GITIGNORE=1; shift ;;
+    --no-claude-local) SKIP_CLAUDE_LOCAL=1; shift ;;
     --with-labels) WITH_LABELS=1; shift ;;
     --force) FORCE=1; shift ;;
     --dry-run) DRY_RUN=1; shift ;;
@@ -1469,6 +1481,11 @@ if [ "$DRY_RUN" -eq 1 ]; then
     fi
     echo
   fi
+  if [ "$SKIP_MEMORY" -eq 0 ] && [ "$SKIP_CLAUDE_LOCAL" -eq 0 ]; then
+    echo "Would write working-rules digest: $REPO_ROOT/CLAUDE.local.md"
+    echo "  + kit-managed block, one line per feedback_* memory rule (scripts/sync-rules.sh)"
+    echo
+  fi
   if [ "$SKIP_SCRIPTS" -eq 0 ]; then
     echo "Would install kit runtime scripts: $HOME/.claude/scripts/"
     echo "  + kit-print-memory-pointer.sh (precheck helper)"
@@ -1628,6 +1645,13 @@ echo "  ✓ Wrote initial Bootstrap entry to $WORKING_FOLDER/SESSION-LOG.md"
 
 if [ "$SKIP_GITIGNORE" -eq 0 ]; then
   update_repo_gitignore "$REPO_ROOT"
+fi
+
+if [ "$SKIP_MEMORY" -eq 0 ] && [ "$SKIP_CLAUDE_LOCAL" -eq 0 ]; then
+  if ! "$SCRIPT_DIR/scripts/sync-rules.sh" --memory-dir "$MEMORY_DIR" "$REPO_ROOT"; then
+    echo "  ! sync-rules.sh failed — working rules not mirrored to CLAUDE.local.md" >&2
+    echo "    Re-run: $SCRIPT_DIR/scripts/sync-rules.sh --memory-dir \"$MEMORY_DIR\" \"$REPO_ROOT\"" >&2
+  fi
 fi
 
 if [ "$SKIP_SCRIPTS" -eq 0 ]; then

@@ -73,6 +73,7 @@ The signal list comes from [ADR-0001 §A.6](docs/adr/0001-multi-repo-folder-mode
 
 Bootstrap appends a marker-bracketed managed block to the target repo's `.gitignore` covering local-user state that doesn't belong in source control:
 
+- `CLAUDE.local.md` — the personal Claude instruction file that holds the kit's working-rules digest (see [Working rules in `CLAUDE.local.md`](#working-rules-in-claudelocalmd))
 - `.claude/` — local-only Claude Code state (`settings.local.json` permissions allowlist, `worktrees/` chip-spawned scratch checkouts, optional per-project commands installed via `install-commands.sh --project`)
 - macOS junk: `.DS_Store`, `._*`, `.AppleDouble`, `.LSOverride`
 - Editors / IDEs: `.vscode/`, `.idea/`, `*.swp`, `*.swo`, `*~`
@@ -80,6 +81,18 @@ Bootstrap appends a marker-bracketed managed block to the target repo's `.gitign
 Idempotent — re-runs detect the existing `# claude-project-kit — managed block START` / `END` markers and skip. Creates `.gitignore` if absent; preserves any pre-existing entries when the file already exists. Honors `--dry-run` (preview only) and `--no-gitignore` (opt out entirely; you manage your own).
 
 The kit's stance: **`.claude/` stays local to the user — never committed to the source-code repo it's being used on.** The kit's own repo is the one exception; it dogfoods `.claude/commands/` + `.claude/agents/` (those *are* tracked here) and only gitignores `.claude/settings.local.json` + `.claude/worktrees/`.
+
+### Working rules in `CLAUDE.local.md`
+
+Claude Code 2.1.348 changed auto memory so that `MEMORY.md` "is no longer presented to Claude as instructions it must follow exactly; put strict rules in `CLAUDE.md`." Topic files such as `feedback_commit_format.md` were never loaded at session start either — only their one-line index entry is ([#298](https://github.com/IamMrCupp/claude-project-kit/issues/298)).
+
+So bootstrap runs `scripts/sync-rules.sh`, which reads every `feedback_*.md` in the project's auto-memory and writes one line per rule — its frontmatter `name` and `description:` plus the file name — into a marker-bracketed managed block in `<repo>/CLAUDE.local.md`. Claude Code loads that file as instructions in every session. Auto-memory is still the single source ([#258](https://github.com/IamMrCupp/claude-project-kit/issues/258)): edit the memory file (body and `description:` together), then re-run `sync-rules.sh` — `upgrade.sh` does it for you.
+
+- Text outside the block is never touched; a re-run with unchanged memory is a no-op; `--dry-run` previews.
+- `CLAUDE.local.md` is git-ignored by the kit's `.gitignore` block, so nothing is committed. The script warns if it isn't ignored.
+- `CLAUDE.local.md` is per checkout: run `sync-rules.sh` once in each new git worktree (it reads the main checkout's memory).
+- In a repo that relies on `AGENTS.md`, a `CLAUDE.local.md` makes Claude Code read it instead of `AGENTS.md` unless `/config` → **Project instructions** is `claude-md-and-agents-md`. The script prints this reminder when it sees an `AGENTS.md`.
+- Opt out with `bootstrap.sh --no-claude-local` (also implied by `--skip-memory`) or `upgrade.sh --skip-rules`.
 
 ### Opt-in label scheme (`--with-labels`)
 
@@ -209,11 +222,11 @@ Bootstrap copies `memory-templates/` into the harness-expected path (`~/.claude/
 
 Anything that can't be derived stays as `{{PLACEHOLDER}}` so it's grep-able. The end-of-run output flags any unsubstituted placeholders so you know what to fill in.
 
-The memory files are **starters**, not commandments. Prune what doesn't apply, add your own, keep `MEMORY.md` (the index) in sync. The harness loads `MEMORY.md` into context every session, so it stays small (under ~150 lines is a reasonable target).
+The memory files are **starters**, not commandments. Prune what doesn't apply, add your own, keep `MEMORY.md` (the index) in sync. The harness loads only `MEMORY.md` (the first 200 lines / 25KB) at session start, as notes rather than instructions; topic files are read on demand. Keep it one short line per memory. The binding version of the `feedback_*` rules lives in the `CLAUDE.local.md` digest (above).
 
 When the kit ships new starter rules, `scripts/sync-memory.sh` copies any missing templates into an existing auto-memory dir without overwriting customized files. Skips `MEMORY.md`, `project_current.md`, and `user_role.md` (user-curated). When run from inside a kit-bootstrapped repo, paths are inferred from `$PWD` — pass an explicit memory-dir arg only if you're not in the repo. The companion helper for working-folder and workspace templates is `scripts/sync-templates.sh`, with the same write-once shape and the same `$PWD`-based inference.
 
-Both feed into **`scripts/upgrade.sh`**, the one-command orchestrator that runs the full kit upgrade flow end-to-end: pulls the kit checkout, runs the sync helpers (auto-detecting workspace mode if applicable), installs any new global helper scripts (under `~/.claude/scripts/`), installs any new global slash commands, prints a clean summary. Refuses to run if the kit checkout is dirty so you don't upgrade against in-flight kit work. Flags: `--dry-run`, `--skip-pull`, `--skip-scripts`, `--skip-commands`, `--force-scripts`, `--force-commands`. See [SETUP.md §Upgrading an existing project](SETUP.md#upgrading-an-existing-project) for the orchestrator's place in the flow plus the manual fallback steps.
+Both feed into **`scripts/upgrade.sh`**, the one-command orchestrator that runs the full kit upgrade flow end-to-end: pulls the kit checkout, runs the sync helpers (auto-detecting workspace mode if applicable), installs any new global helper scripts (under `~/.claude/scripts/`), installs any new global slash commands, prints a clean summary. Refuses to run if the kit checkout is dirty so you don't upgrade against in-flight kit work. It also refreshes the `CLAUDE.local.md` working-rules digest (`--skip-rules` to skip). Flags: `--dry-run`, `--skip-pull`, `--skip-rules`, `--skip-scripts`, `--skip-commands`, `--force-scripts`, `--force-commands`. See [SETUP.md §Upgrading an existing project](SETUP.md#upgrading-an-existing-project) for the orchestrator's place in the flow plus the manual fallback steps.
 
 **Updating changed kit-shipped commands and scripts.** By default the orchestrator (and `install-commands.sh` + `install-scripts.sh` underneath) is write-once — they add new files without overwriting existing ones. When a kit release ships an *updated* version of a command or helper script you already have installed, pass `--force-commands` and/or `--force-scripts` (orchestrator) or `--force-update --yes` (installers directly). Each overwritten file gets a `.bak.<timestamp>` backup, and files you added that aren't in the kit's templates / scripts stay untouched.
 

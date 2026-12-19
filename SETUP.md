@@ -149,7 +149,8 @@ Prefer to fill everything by hand? See [Manual alternative](#manual-alternative)
 - `project_current.md` — if `bootstrap.sh` couldn't derive `{{REPO_SLUG}}` (e.g. no git remote yet), fill it manually
 - `reference_ai_working_folder.md` — review the `{{public/private}}` marker and decide visibility
 - Prune feedback/project files that don't apply; tune the ones that do
-- Keep `MEMORY.md` in sync with whatever files you end up with
+- Keep `MEMORY.md` in sync with whatever files you end up with — one short line per memory
+- After editing a `feedback_*` rule, re-run `<kit-dir>/scripts/sync-rules.sh` from the repo so the working-rules digest in `CLAUDE.local.md` follows. That digest is what Claude Code loads as instructions; since Claude Code 2.1.348 auto-memory itself is treated as notes. Run it once in each new git worktree too, since `CLAUDE.local.md` is per checkout. If the repo relies on `AGENTS.md`, set `/config` → **Project instructions** to `claude-md-and-agents-md` so a `CLAUDE.local.md` doesn't stop Claude reading it.
 
 Pass `--project-name "<name>"` to `bootstrap.sh` if the working folder basename doesn't match the project name you want in memory.
 
@@ -463,7 +464,7 @@ cd ~/Code/<your-project>
 ~/Code/claude-project-kit/scripts/upgrade.sh
 ```
 
-That runs the full flow end-to-end: pulls the kit, syncs auto-memory, syncs working-folder templates, runs workspace-mode sync if the project is in a workspace, installs any new global helper scripts (under `~/.claude/scripts/`), and installs any new global slash commands. Pass `--dry-run` first to preview, `--skip-pull` if you've already pulled the kit, `--skip-scripts` to skip the helper-script install, or `--skip-commands` to skip the slash-command install. After completion, restart Claude.app (Cmd+Q + reopen) to pick up new slash commands.
+That runs the full flow end-to-end: pulls the kit, syncs auto-memory, refreshes the working-rules digest in `CLAUDE.local.md`, syncs working-folder templates, runs workspace-mode sync if the project is in a workspace, installs any new global helper scripts (under `~/.claude/scripts/`), and installs any new global slash commands. Pass `--dry-run` first to preview, `--skip-pull` if you've already pulled the kit, `--skip-scripts` to skip the helper-script install, or `--skip-commands` to skip the slash-command install. After completion, restart Claude.app (Cmd+Q + reopen) to pick up new slash commands.
 
 **Updating *changed* kit-shipped commands and scripts** — `upgrade.sh` (and the underlying `install-commands.sh` + `install-scripts.sh`) is **write-once by default**: existing files in your global `~/.claude/{commands,agents,scripts}/` stay untouched. When a kit release ships an updated version of a command or helper script you already have installed (e.g. `/close-phase` got new behavior between v0.30 and v0.31, or `kit-print-memory-pointer.sh` gets a bug fix), pass `--force-commands` and/or `--force-scripts` to overwrite kit-shipped files with the kit's current versions:
 

@@ -38,7 +38,7 @@ A reusable scaffold for starting new projects with Claude. Battle-tested on real
 >   └────────────────────────────────────────────────────────────┘
 > ```
 >
-> The kit never modifies your repo. All three locations are private and local.
+> The kit never commits anything to your repo. All three locations are private and local. Inside the checkout it only appends a managed block to `.gitignore` and writes a git-ignored `CLAUDE.local.md` holding a one-line digest of the working rules (see below).
 
 ## Contents
 
@@ -79,10 +79,11 @@ That kicks off interactive mode: it asks for the working-folder path, project na
 - **Starter slash commands** — `/session-start`, `/session-verify`, `/refresh-context`, `/close-phase`, `/session-end`, `/session-handoff`, `/pull-ticket`, `/archive-ticket`, `/run-acceptance`, `/research`, `/plan`. Install once globally with `scripts/install-commands.sh --global` (recommended) or per-repo with `--project <path>`.
 - **Auto-grounding `SessionStart` hook** — `scripts/kit-session-start.sh` injects a grounding floor (working folder, phase/status, newest `SESSION-LOG.md` entry, lint verdicts, open-PR flags) at the start of every session in a kit repo, so you never have to remember `/session-start`. Fail-open and silent in non-kit repos; a ≤25-line floor by default, `KIT_SESSION_FULL=1` for the full load. Registered by `bootstrap.sh --trust-kit-paths`.
 - **Managed `.gitignore` block** — bootstrap appends a marker-bracketed block to `<repo>/.gitignore` covering `.claude/` (local-only Claude Code state), macOS junk (`.DS_Store` etc.), and editor / IDE files (`.vscode/`, `.idea/`, `*.swp`, ...). Idempotent on re-runs; opt out with `--no-gitignore`. Kit's stance: `.claude/` stays local to the user, never committed.
+- **Working rules in `CLAUDE.local.md`** — Claude Code treats auto-memory as notes, not instructions, since 2.1.348 ("put strict rules in CLAUDE.md"). Bootstrap runs `scripts/sync-rules.sh`, which mirrors a one-line digest of each `feedback_*` memory rule into a managed block in the repo's git-ignored `CLAUDE.local.md`. Auto-memory stays the single source; re-run `sync-rules.sh` (or `upgrade.sh`) after editing a rule. Opt out with `--no-claude-local`.
 - **Upgrade helpers** — `scripts/sync-memory.sh`, `scripts/sync-templates.sh`, and `scripts/rename-workspace.sh` keep auto-memory, working-folder templates, and workspace paths in sync with the latest kit release without overwriting your filled-in content. See [SETUP.md §Upgrading](SETUP.md#upgrading-an-existing-project).
 - **Worked examples** — `examples/widget-tracker/` (fictional Go CLI, single-repo, mid-Phase 1) and `examples/acme-platform/` (fictional Terraform multi-repo workspace, JIRA-driven, **long-running with multiple initiatives** — one completed, one active — plus `workspace-plan.md`, `workspace-phase-N-checklist.md`, and active + archived ticket scratchpads).
 - **Conventions baseline** — Conventional Commits, merge-only PRs, ticket-driven branch / PR / commit shape, test-plan format, test-first where the code shape fits (apps / APIs / libraries — not IaC / scripts), etc. Read once, drop or keep per project.
-- **No surprises** — MIT licensed, no telemetry. By default no network calls, and the only file bootstrap writes to your target repo is `.gitignore` (managed block, opt-out via `--no-gitignore`); everything else lands in the out-of-tree working folder. The sole opt-in exception is `--with-labels`, which calls `gh` to create a triage label scheme on a repo you own — off unless you pass it.
+- **No surprises** — MIT licensed, no telemetry. By default no network calls, and bootstrap writes only two files in your target repo: the `.gitignore` managed block (opt-out via `--no-gitignore`) and the git-ignored `CLAUDE.local.md` rules digest (opt-out via `--no-claude-local`); nothing is committed, and everything else lands in the out-of-tree working folder. The sole opt-in exception is `--with-labels`, which calls `gh` to create a triage label scheme on a repo you own — off unless you pass it.
 
 See [FEATURES.md](FEATURES.md) for one-paragraph-per-feature detail with example invocations.
 
@@ -112,7 +113,7 @@ The working folder is project-specific knowledge ("what are we building, how far
 
 ## How to use (new or existing project)
 
-Works the same for greenfield repos and ones you're adopting it on mid-stream — the kit never modifies the target repo, it just creates an external working folder and seeds per-project auto-memory.
+Works the same for greenfield repos and ones you're adopting it on mid-stream — the kit never commits to the target repo, it just creates an external working folder, seeds per-project auto-memory, and writes a git-ignored `CLAUDE.local.md` with the working-rules digest.
 
 1. Read [SETUP.md](SETUP.md) — it walks you through the full bootstrap in ~10 minutes.
 2. Pick a private working folder location (e.g. `~/Documents/Claude/Projects/<Project Name>/`).
