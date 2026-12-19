@@ -130,9 +130,9 @@ Options:
                      substitutions, tracker memory, MEMORY.md index
                      line) and exit without writing anything. Safe to
                      run repeatedly to preview config before committing.
-  --trust-kit-paths  Three opt-in writes to ~/.claude/settings.json that
-                     wire the kit into Claude Code (silence per-session
-                     permission prompts + auto-grounding):
+  --trust-kit-paths  Opt-in writes to ~/.claude/settings.json that wire
+                     the kit into Claude Code (silence per-session
+                     permission prompts, auto-grounding, enforcement):
                        1. Append the working folder's parent directory
                           to permissions.additionalDirectories (stops
                           prompts on every read of CONTEXT.md /
@@ -150,6 +150,14 @@ Options:
                           full /session-start-equivalent load). A command
                           hook is not run through the Bash tool, so it
                           needs no permissions.allow entry.
+                       4. Run scripts/install-hooks.sh --global
+                          --clear-attribution: register the
+                          block-forbidden-commit-patterns.sh and
+                          block-edit-on-protected-branch.sh PreToolUse
+                          hooks, and hide Claude Code's own commit / PR
+                          attribution (keys you already set are kept).
+                          Hooks are the enforced layer now that Claude
+                          Code treats auto-memory as notes (2.1.348).
                      Backs up the existing settings.json before writing;
                      idempotent (skip if already present); honors
                      --dry-run. In interactive mode, bootstrap asks
@@ -1326,8 +1334,8 @@ if [ "$INTERACTIVE" -eq 1 ]; then
     INTERACTIVE_PRECHECK_ENTRY="Bash($(precheck_script_absolute_path))"
     INTERACTIVE_HOOK_CMD="$(session_start_hook_absolute_path)"
     echo
-    echo "Wire the kit into ~/.claude/settings.json (silence prompts + auto-grounding)?"
-    echo "Three additions, all idempotent and backed up before write:"
+    echo "Wire the kit into ~/.claude/settings.json (silence prompts + auto-grounding + enforcement)?"
+    echo "Four additions, all idempotent and backed up before write:"
     echo "  1. Append $INTERACTIVE_TRUSTED_ROOT"
     echo "     to permissions.additionalDirectories (stops prompts on every"
     echo "     read of CONTEXT.md / SESSION-LOG.md / phase checklists)."
@@ -1339,6 +1347,9 @@ if [ "$INTERACTIVE" -eq 1 ]; then
     echo "     as a hooks.SessionStart command hook (auto-grounds every session"
     echo "     in this kit's repos; <=25-line floor, KIT_SESSION_FULL=1 for the"
     echo "     full load)."
+    echo "  4. Register the commit-format and branch-first PreToolUse hooks and"
+    echo "     hide Claude Code's own commit / PR attribution (install-hooks.sh;"
+    echo "     attribution keys you already set are kept)."
     read -r -p "[y/N]: " INPUT
     case "$(printf '%s' "$INPUT" | tr '[:upper:]' '[:lower:]')" in
       y|yes) TRUST_KIT_PATHS=1 ;;
@@ -1500,6 +1511,8 @@ if [ "$DRY_RUN" -eq 1 ]; then
     echo "  + permissions.additionalDirectories ← $(trusted_root_for_working_folder)"
     echo "  + permissions.allow ← \"Bash($(precheck_script_absolute_path))\""
     echo "  + hooks.SessionStart ← command hook \"$(session_start_hook_absolute_path)\""
+    echo "  + hooks.PreToolUse ← block-forbidden-commit-patterns.sh, block-edit-on-protected-branch.sh (install-hooks.sh)"
+    echo "  + attribution.commit / .pr ← \"\", attribution.sessionUrl ← false (unset keys only)"
     echo "  (idempotent — skipped if entries already present; backed up before write)"
     echo
   fi
@@ -1674,6 +1687,9 @@ if [ "$TRUST_KIT_PATHS" -eq 1 ]; then
   echo
   echo "  Updating ~/.claude/settings.json (SessionStart grounding hook):"
   add_session_start_hook_to_settings || true
+  echo
+  echo "  Updating ~/.claude/settings.json (enforcement hooks + attribution):"
+  "$SCRIPT_DIR/scripts/install-hooks.sh" --global --yes --clear-attribution 2>&1 | sed 's/^/    /' || true
   unset TRUSTED_ROOT_PATH
 fi
 

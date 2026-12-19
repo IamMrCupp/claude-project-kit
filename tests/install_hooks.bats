@@ -163,3 +163,31 @@ JSON
   [ "$status" -eq 0 ]
   [ "$(json_get '"attribution" in d')" = "False" ]
 }
+
+# ── bootstrap wiring ─────────────────────────────────────────────────────
+
+@test "bootstrap --trust-kit-paths registers both enforcement hooks and clears attribution" {
+  run "$BOOTSTRAP" "$TEST_WF" --skip-memory --trust-kit-paths
+  [ "$status" -eq 0 ]
+  grep -Fq "\"$COMMIT_HOOK\"" "$SETTINGS"
+  grep -Fq "\"$EDIT_HOOK\"" "$SETTINGS"
+  [ "$(json_get 'repr(d["attribution"]["commit"])')" = "''" ]
+  [ "$(json_get 'repr(d["attribution"]["pr"])')" = "''" ]
+}
+
+@test "bootstrap --trust-kit-paths does not duplicate the enforcement hooks on re-run" {
+  run "$BOOTSTRAP" "$TEST_WF" --skip-memory --trust-kit-paths
+  [ "$status" -eq 0 ]
+  run "$BOOTSTRAP" "$TEST_TMP/wf2" --skip-memory --trust-kit-paths
+  [ "$status" -eq 0 ]
+  [ "$(grep -c 'block-forbidden-commit-patterns.sh' "$SETTINGS")" -eq 1 ]
+  [ "$(grep -c 'block-edit-on-protected-branch.sh' "$SETTINGS")" -eq 1 ]
+}
+
+@test "bootstrap --trust-kit-paths --dry-run previews the enforcement hooks and writes nothing" {
+  run "$BOOTSTRAP" --dry-run "$TEST_WF" --skip-memory --trust-kit-paths
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"hooks.PreToolUse"* ]]
+  [[ "$output" == *"attribution"* ]]
+  [ ! -e "$SETTINGS" ]
+}
