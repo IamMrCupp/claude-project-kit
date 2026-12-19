@@ -317,9 +317,12 @@ Where a convention touches orchestration — spawning sessions, watching CI, pus
 
 ### Commit-format enforcement hook (optional, recommended)
 
+`scripts/install-hooks.sh --global` wires this hook and the branch-first hook into `~/.claude/settings.json` in one idempotent, backed-up step (`--dry-run` previews; `--clear-attribution` also hides Claude Code's own commit / PR attribution). `bootstrap.sh --trust-kit-paths` runs it with `--clear-attribution`. Claude Code's docs are explicit that CLAUDE.md and auto-memory are context, not enforced configuration — a `PreToolUse` hook is how a rule holds regardless ([#265](https://github.com/IamMrCupp/claude-project-kit/issues/265), [#299](https://github.com/IamMrCupp/claude-project-kit/issues/299)).
+
+
 For the commit-format subset of `CONVENTIONS.md` (no `Co-Authored-By: Claude` trailers, no `--no-verify` / `--no-gpg-sign` / `commit.gpgsign=false` bypasses, no "Generated with Claude Code" / 🤖 markers), memory and prose are guidance — they're not always enough across long or fresh sessions. The kit ships `scripts/block-forbidden-commit-patterns.sh` as a Claude Code `PreToolUse` hook that **blocks** forbidden Bash commands at the harness level, before they reach your repo. The model sees the denial reason (which pattern matched + the canonical commit form) and corrects.
 
-Opt-in, per machine: `scripts/install-scripts.sh --global` installs the script, then wire a one-time hook entry into `~/.claude/settings.json` (copy-pasteable snippet in [SETUP.md → Optional: commit-format enforcement hook](SETUP.md#optional-commit-format-enforcement-hook)). The hook explicitly allows `gh issue|pr|release` write-subcommands so describing the rules in issue/PR bodies isn't a false positive. Closes #236 (the deferred Option C from #204).
+Opt-in, per machine: `scripts/install-scripts.sh --global` installs the script, then `scripts/install-hooks.sh --global` wires it into `~/.claude/settings.json` (the hand-merge snippet in [SETUP.md → Optional: commit-format enforcement hook](SETUP.md#optional-commit-format-enforcement-hook) is the fallback). The hook explicitly allows `gh issue|pr|release` write-subcommands so describing the rules in issue/PR bodies isn't a false positive. Closes #236 (the deferred Option C from #204).
 
 ### SessionStart auto-grounding hook (optional, recommended)
 

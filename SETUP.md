@@ -229,7 +229,16 @@ The kit's commit-format rules (no `Co-Authored-By: Claude` trailers, no `--no-ve
 
 **The structural fix is a Claude Code [hook](https://docs.claude.com/en/docs/claude-code/hooks).** Hooks run on the harness side, so they reject forbidden commands *before* they reach your repo. The kit ships a ready-to-wire one as `scripts/block-forbidden-commit-patterns.sh` (installed to `~/.claude/scripts/` by `install-scripts.sh --global`).
 
-**Wire it once, on this machine:**
+**The easy path:** `bootstrap.sh --trust-kit-paths` already does this. On a machine where you didn't pass it, run:
+
+```bash
+<kit-dir>/scripts/install-scripts.sh --global
+<kit-dir>/scripts/install-hooks.sh --global --clear-attribution   # add --dry-run first to preview
+```
+
+`install-hooks.sh` registers this hook *and* the branch-first hook below, keeps every existing hook and permission, backs `settings.json` up first, and is a no-op on re-run. `--clear-attribution` also hides Claude Code's own `Co-Authored-By` trailer and PR attribution line (keys you already set are kept), so they stop competing with this rule. The manual steps below are the fallback.
+
+**Wire it by hand, on this machine:**
 
 1. Install the script (idempotent; skipped if already present):
 
@@ -283,7 +292,8 @@ The kit's "branch first, never start work on main" rule (`feedback_no_work_on_ma
 
 **The structural fix is the sibling of the commit-format hook above.** `scripts/block-edit-on-protected-branch.sh` runs as a `PreToolUse` hook for `Edit` / `Write` / `MultiEdit` / `NotebookEdit` and denies any edit to a file inside a git work-tree when the current branch matches the protected list (default: `main`, `master`). Files outside any git repo — your private working folder at `~/Documents/Claude/Projects/<repo>/...` — are always allowed.
 
-**Wire it once, on this machine:**
+**The easy path:** `install-hooks.sh --global` (or `bootstrap.sh --trust-kit-paths`) wires this hook together with the commit-format hook above. By hand:
+
 
 1. Install the script (idempotent; skipped if already present):
 

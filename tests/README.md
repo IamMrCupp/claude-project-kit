@@ -76,6 +76,7 @@ Every `.bats` file under `tests/` and every `.exp` under `tests/interactive/` ap
 | `convert_to_shared.bats` | `convert-to-shared.sh` — migrate a per-repo working folder out of a workspace |
 | `infer_working_folder.bats` | `lib/infer.sh::infer_working_folder` — read the auto-memory pointer |
 | `install_commands.bats` | `install-commands.sh` — install slash commands + agents, `--force-update` |
+| `install_hooks.bats` | `install-hooks.sh` + `--trust-kit-paths` — wire the PreToolUse enforcement hooks and clear attribution in `settings.json` |
 | `install_scripts.bats` | `install-scripts.sh` — install runtime helper scripts under `~/.claude/scripts/` |
 | `print_memory_pointer.bats` | `kit-print-memory-pointer.sh` — absolute path of the auto-memory pointer file |
 | `pull_ticket.bats` | `pull-ticket.sh` — pull a tracker ticket into a per-ticket scratchpad |
