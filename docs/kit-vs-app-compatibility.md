@@ -9,7 +9,7 @@ Several kit memory templates were written for an older desktop app. Since then t
 
 Where a kit rule and an app rule both apply, the model follows whichever is more specific or more recent. That is usually the app's. A rule that worked for months stops working without anyone noticing — the kit's "watch CI in background" memory was still being followed in sessions where the app had already said never to poll CI, and briefed sessions were ending on the app's "what next?" button instead of `/session-end`.
 
-This file lists every kit rule that touches orchestration and states, in one sentence each, which one wins when the app says something different. Each decision also lives in the template it applies to, so a session that loads only the memory still sees it.
+This file lists every kit rule that touches orchestration and states, in one sentence each, which one wins when the app says something different. Each decision also lives in the template it applies to. Note that a session does **not** load those templates at start: Claude Code loads only the `MEMORY.md` index lines and reads a topic file on demand, so the binding headline of each rule is mirrored into the `CLAUDE.local.md` rules block by `sync-rules.sh` ([#298](https://github.com/IamMrCupp/claude-project-kit/issues/298), [#300](https://github.com/IamMrCupp/claude-project-kit/issues/300)).
 
 ## The list
 
@@ -27,6 +27,8 @@ This file lists every kit rule that touches orchestration and states, in one sen
 | **Merge commits only** — `feedback_merge_strategy.md` | The app's Auto-fix merges base into the branch on conflict (never rebase or force-push); it never merges the PR itself unless asked. | **Agree.** Both avoid rebasing. The merge button is still the kit's merge-commit rule. |
 | **Don't push after merge** — `feedback_no_push_after_merge.md` | Side-session events may arrive after a PR has merged. | **Kit wins.** A note about a merged PR is a reason to branch off new `main`, not to push to the old branch. |
 | **Release automation** — `feedback_release_per_pr.md` | The app has no opinion. | **Kit rule stands.** Nothing release-wise by hand after a normal merge; the release PR merges itself where the repo automates that (this one does), else the user merges it. |
+| **Where binding rules live** — all `feedback_*` templates, `sync-rules.sh` | Claude Code 2.1.348 (2026-12-15): `MEMORY.md` "is no longer presented to Claude as instructions it must follow exactly; put strict rules in `CLAUDE.md`." The memory docs: CLAUDE.md and auto memory are context, not enforced configuration; use a `PreToolUse` hook to block an action regardless. | **Defer to Claude Code on where rules load.** Auto-memory stays the single source; `sync-rules.sh` mirrors each rule's headline into the git-ignored `CLAUDE.local.md`, which loads as instructions. Rules that must always hold (commit format, branch-first) are enforced by hooks wired with `install-hooks.sh`. The SessionStart banner no longer calls auto-memory binding. |
+| **Remembered go-aheads** — `feedback_push_branches.md`, `feedback_keep_rolling.md` | Claude Code 2.1.341–2.1.344 stopped acting on go-aheads remembered in auto-memory; 2.1.345 (2026-12-10) restored acting on "a go-ahead that you asked it to remember". | **Keep the go-ahead in the `CLAUDE.local.md` digest too.** A go-ahead seeded by bootstrap rather than spoken by the user may count for less in auto-memory; the digest line carries it as an instruction. Force-push and push-to-main still need a confirmation. |
 | **Task list** — no kit template | `update_plan` is the app's task list and replaces `TaskCreate` and friends. | **Defer to the app.** The kit's checklist and SESSION-LOG are the durable record; the app's task list is per turn. Ticking the checklist still follows `feedback_docs_in_sync`. |
 | **Side-session events** — no kit template | When a session you started ends a turn, the app resumes the parent with a note quoting its report. | **Verify, then log.** A note is a report, not proof: check the diff, branch, or PR before saying it is done, and record it in the SESSION-LOG at session end. |
 | **Watch for the kit's own `/session-start` precheck** | The SessionStart hook already loaded the files. | **Run it anyway when a brief asks.** A cheap re-read; the hand-back is how a session shows it is grounded. |
@@ -39,9 +41,10 @@ Each row's decision lives in two places: this table, and the template it applies
 
 The app's orchestration layer changes faster than this file. After a desktop app update, or whenever a session does something the kit says not to:
 
-1. Read the app's current built-in instructions on sessions, CI watching, task lists, closing questions, and attribution (they arrive as the system prompt of a new session; a fresh session can quote the relevant lines back).
-2. Walk the table. For each row, ask: does the app still say what the "What the app says" column says? Does the decision still hold?
-3. A new app behaviour that touches commits, pushes, merges, sessions, CI, or session end gets a new row, a decision, and a note in the template it affects. File an issue first (`type:docs`).
-4. Record the check in `SESSION-LOG.md` with the app version, even when nothing changed. A dated "re-checked, no drift" line is what makes the next drift visible.
+1. Read the Claude Code CHANGELOG entries since the last check for anything about auto memory, `MEMORY.md`, CLAUDE.md loading, hooks, or attribution — memory and instruction-file changes land there first, often in a single line.
+2. Read the app's current built-in instructions on sessions, CI watching, task lists, closing questions, and attribution (they arrive as the system prompt of a new session; a fresh session can quote the relevant lines back).
+3. Walk the table. For each row, ask: does the app still say what the "What the app says" column says? Does the decision still hold?
+4. A new app behaviour that touches commits, pushes, merges, sessions, CI, or session end gets a new row, a decision, and a note in the template it affects. File an issue first (`type:docs`).
+5. Record the check in `SESSION-LOG.md` with the app and Claude Code versions, even when nothing changed. A dated "re-checked, no drift" line is what makes the next drift visible.
 
 The failure mode this guards against is quiet: the kit rule is still written down, still indexed, still loaded, and simply loses every time the app's more recent instruction is in the same context. The table makes the loss a decision instead of an accident.

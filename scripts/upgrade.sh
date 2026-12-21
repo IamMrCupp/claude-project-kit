@@ -17,6 +17,7 @@
 # Default flow (each step is a separately-tested helper, well-isolated):
 #   1. git pull --ff-only on the kit checkout
 #   2. sync-memory.sh           — auto-memory templates
+#   2b. sync-rules.sh           — working-rules digest in CLAUDE.local.md (#298)
 #   3. sync-templates.sh        — working-folder templates
 #   4. sync-templates.sh --workspace  — only if $PWD is inside a workspace
 #   5. install-scripts.sh --global    — runtime helper scripts (precheck etc.)
@@ -46,6 +47,7 @@ Usage: upgrade.sh [options]
 Run the kit upgrade flow end-to-end:
   1. (kit checkout) Verify clean, then git pull --ff-only
   2. (current project) sync-memory.sh
+  2b. (current project) sync-rules.sh — rules digest in CLAUDE.local.md
   3. (current project) sync-templates.sh
   4. (workspace, if applicable) sync-templates.sh --workspace
   5. (global) install-scripts.sh --global
@@ -56,6 +58,7 @@ Run from inside any kit-bootstrapped repo. Paths inferred from \$PWD.
 Options:
   --dry-run         Print the plan; run nothing destructive. Sub-scripts
                     run in their own --dry-run mode where supported.
+  --skip-rules      Don't refresh the working-rules block in CLAUDE.local.md.
   --skip-pull       Don't git-pull the kit; assume already current.
                     Also bypasses the kit-checkout-clean pre-flight check.
   --skip-scripts    Don't install/update global helper scripts (Step 5).
@@ -100,6 +103,7 @@ EOF
 
 DRY_RUN=0
 SKIP_PULL=0
+SKIP_RULES=0
 SKIP_SCRIPTS=0
 SKIP_COMMANDS=0
 FORCE_SCRIPTS=0
@@ -109,6 +113,7 @@ while [ $# -gt 0 ]; do
   case "$1" in
     --dry-run) DRY_RUN=1; shift ;;
     --skip-pull) SKIP_PULL=1; shift ;;
+    --skip-rules) SKIP_RULES=1; shift ;;
     --skip-scripts) SKIP_SCRIPTS=1; shift ;;
     --skip-commands) SKIP_COMMANDS=1; shift ;;
     --force-scripts) FORCE_SCRIPTS=1; shift ;;
@@ -170,6 +175,11 @@ else
   echo "  Step 1 (pull):       git pull --ff-only origin main"
 fi
 echo "  Step 2 (memory):     sync-memory.sh        → $INFERRED_MEMORY"
+if [ "$SKIP_RULES" -eq 1 ]; then
+  echo "  Step 2b (rules):     SKIPPED (--skip-rules)"
+else
+  echo "  Step 2b (rules):     sync-rules.sh         → CLAUDE.local.md"
+fi
 if [ -n "$WORKING_FOLDER" ]; then
   echo "  Step 3 (templates):  sync-templates.sh     → $WORKING_FOLDER"
 else
@@ -212,6 +222,15 @@ fi
 echo "── Step 2 — syncing memory ──"
 "$SCRIPT_DIR/sync-memory.sh"
 echo
+
+# ─── Step 2b — refresh the working-rules digest in CLAUDE.local.md ────────
+if [ "$SKIP_RULES" -eq 0 ]; then
+  echo "── Step 2b — refreshing working rules in CLAUDE.local.md ──"
+  if ! "$SCRIPT_DIR/sync-rules.sh" --memory-dir "$INFERRED_MEMORY"; then
+    echo "  ! sync-rules.sh failed — CLAUDE.local.md not refreshed; the rest of the upgrade continues." >&2
+  fi
+  echo
+fi
 
 # ─── Step 3 — sync templates (working-folder mode) ────────────────────────
 if [ -n "$WORKING_FOLDER" ]; then

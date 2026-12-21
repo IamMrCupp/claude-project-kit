@@ -1,6 +1,6 @@
 ---
 name: Commit messages — Conventional Commits, single line, signed off
-description: Commit format rule — single `-m`, Conventional Commits, signed off. No body, no bullets. Context goes in the PR.
+description: Commit format rule — single `-m`, Conventional Commits, signed off. No body, no bullets, no `Co-Authored-By` trailer (overrides the Bash-tool HEREDOC default). Context goes in the PR.
 type: feedback
 ---
 

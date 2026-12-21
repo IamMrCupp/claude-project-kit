@@ -1,6 +1,6 @@
 ---
 name: Push branches to origin by default
-description: After committing to a feature branch, push to origin without asking. Still confirm for force-push or push-to-main.
+description: After committing to a feature branch, push to origin without asking (overrides the Bash-tool default of asking before push). Still confirm for force-push or push-to-main.
 type: feedback
 ---
 

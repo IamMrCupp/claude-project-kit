@@ -10,6 +10,9 @@
 .claude/settings.local.json
 .claude/worktrees/
 
+# Per-user rules digest written by scripts/sync-rules.sh (#298). Personal, never committed.
+CLAUDE.local.md
+
 # VHS-rendered demos — sources committed under demo/, renders hosted via
 # GitHub user-attachments and embedded by URL in README.md (see demo/README.md).
 demo/*.gif

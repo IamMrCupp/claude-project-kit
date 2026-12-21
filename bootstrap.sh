@@ -88,6 +88,14 @@ Options:
                      re-runs detect the existing block and skip. The kit's
                      stance: .claude/ stays local to the user, never
                      committed to the source-code repo.
+  --no-claude-local  Skip writing the kit-managed rules block to the repo's
+                     CLAUDE.local.md. By default bootstrap mirrors a one-line
+                     digest of each feedback_* auto-memory rule into
+                     CLAUDE.local.md (via scripts/sync-rules.sh), because
+                     Claude Code treats auto-memory as notes, not
+                     instructions, since 2.1.348. CLAUDE.local.md is
+                     personal and git-ignored by the kit's .gitignore block.
+                     Also skipped by --skip-memory.
   --with-labels      Opt-in: create a standard triage label scheme on the
                      repo via \`gh label create\` (type:*, priority:P0-P2,
                      blocker, decision-needed, phase-0/-1). OFF by default —
@@ -122,9 +130,9 @@ Options:
                      substitutions, tracker memory, MEMORY.md index
                      line) and exit without writing anything. Safe to
                      run repeatedly to preview config before committing.
-  --trust-kit-paths  Three opt-in writes to ~/.claude/settings.json that
-                     wire the kit into Claude Code (silence per-session
-                     permission prompts + auto-grounding):
+  --trust-kit-paths  Opt-in writes to ~/.claude/settings.json that wire
+                     the kit into Claude Code (silence per-session
+                     permission prompts, auto-grounding, enforcement):
                        1. Append the working folder's parent directory
                           to permissions.additionalDirectories (stops
                           prompts on every read of CONTEXT.md /
@@ -142,6 +150,14 @@ Options:
                           full /session-start-equivalent load). A command
                           hook is not run through the Bash tool, so it
                           needs no permissions.allow entry.
+                       4. Run scripts/install-hooks.sh --global
+                          --clear-attribution: register the
+                          block-forbidden-commit-patterns.sh and
+                          block-edit-on-protected-branch.sh PreToolUse
+                          hooks, and hide Claude Code's own commit / PR
+                          attribution (keys you already set are kept).
+                          Hooks are the enforced layer now that Claude
+                          Code treats auto-memory as notes (2.1.348).
                      Backs up the existing settings.json before writing;
                      idempotent (skip if already present); honors
                      --dry-run. In interactive mode, bootstrap asks
@@ -925,6 +941,8 @@ emit_gitignore_block() {
   echo "# Local-only Claude Code state — installed globally via install-commands.sh"
   echo "# or scoped per-project, but never committed to the source-code repo."
   echo ".claude/"
+  echo "# Personal Claude instructions, incl. the kit's working-rules digest (sync-rules.sh)."
+  echo "CLAUDE.local.md"
   echo
   echo "# macOS"
   echo ".DS_Store"
@@ -985,6 +1003,7 @@ update_repo_gitignore() {
 SKIP_MEMORY=0
 SKIP_SCRIPTS=0
 SKIP_GITIGNORE=0
+SKIP_CLAUDE_LOCAL=0
 FORCE=0
 DRY_RUN=0
 WORKSPACE_MODE=0
@@ -1049,6 +1068,7 @@ while [ $# -gt 0 ]; do
     --skip-memory) SKIP_MEMORY=1; shift ;;
     --skip-scripts) SKIP_SCRIPTS=1; shift ;;
     --no-gitignore) SKIP_GITIGNORE=1; shift ;;
+    --no-claude-local) SKIP_CLAUDE_LOCAL=1; shift ;;
     --with-labels) WITH_LABELS=1; shift ;;
     --force) FORCE=1; shift ;;
     --dry-run) DRY_RUN=1; shift ;;
@@ -1314,8 +1334,8 @@ if [ "$INTERACTIVE" -eq 1 ]; then
     INTERACTIVE_PRECHECK_ENTRY="Bash($(precheck_script_absolute_path))"
     INTERACTIVE_HOOK_CMD="$(session_start_hook_absolute_path)"
     echo
-    echo "Wire the kit into ~/.claude/settings.json (silence prompts + auto-grounding)?"
-    echo "Three additions, all idempotent and backed up before write:"
+    echo "Wire the kit into ~/.claude/settings.json (silence prompts + auto-grounding + enforcement)?"
+    echo "Four additions, all idempotent and backed up before write:"
     echo "  1. Append $INTERACTIVE_TRUSTED_ROOT"
     echo "     to permissions.additionalDirectories (stops prompts on every"
     echo "     read of CONTEXT.md / SESSION-LOG.md / phase checklists)."
@@ -1327,6 +1347,9 @@ if [ "$INTERACTIVE" -eq 1 ]; then
     echo "     as a hooks.SessionStart command hook (auto-grounds every session"
     echo "     in this kit's repos; <=25-line floor, KIT_SESSION_FULL=1 for the"
     echo "     full load)."
+    echo "  4. Register the commit-format and branch-first PreToolUse hooks and"
+    echo "     hide Claude Code's own commit / PR attribution (install-hooks.sh;"
+    echo "     attribution keys you already set are kept)."
     read -r -p "[y/N]: " INPUT
     case "$(printf '%s' "$INPUT" | tr '[:upper:]' '[:lower:]')" in
       y|yes) TRUST_KIT_PATHS=1 ;;
@@ -1469,6 +1492,11 @@ if [ "$DRY_RUN" -eq 1 ]; then
     fi
     echo
   fi
+  if [ "$SKIP_MEMORY" -eq 0 ] && [ "$SKIP_CLAUDE_LOCAL" -eq 0 ]; then
+    echo "Would write working-rules digest: $REPO_ROOT/CLAUDE.local.md"
+    echo "  + kit-managed block, one line per feedback_* memory rule (scripts/sync-rules.sh)"
+    echo
+  fi
   if [ "$SKIP_SCRIPTS" -eq 0 ]; then
     echo "Would install kit runtime scripts: $HOME/.claude/scripts/"
     echo "  + kit-print-memory-pointer.sh (precheck helper)"
@@ -1483,6 +1511,8 @@ if [ "$DRY_RUN" -eq 1 ]; then
     echo "  + permissions.additionalDirectories ← $(trusted_root_for_working_folder)"
     echo "  + permissions.allow ← \"Bash($(precheck_script_absolute_path))\""
     echo "  + hooks.SessionStart ← command hook \"$(session_start_hook_absolute_path)\""
+    echo "  + hooks.PreToolUse ← block-forbidden-commit-patterns.sh, block-edit-on-protected-branch.sh (install-hooks.sh)"
+    echo "  + attribution.commit / .pr ← \"\", attribution.sessionUrl ← false (unset keys only)"
     echo "  (idempotent — skipped if entries already present; backed up before write)"
     echo
   fi
@@ -1630,6 +1660,13 @@ if [ "$SKIP_GITIGNORE" -eq 0 ]; then
   update_repo_gitignore "$REPO_ROOT"
 fi
 
+if [ "$SKIP_MEMORY" -eq 0 ] && [ "$SKIP_CLAUDE_LOCAL" -eq 0 ]; then
+  if ! "$SCRIPT_DIR/scripts/sync-rules.sh" --memory-dir "$MEMORY_DIR" "$REPO_ROOT"; then
+    echo "  ! sync-rules.sh failed — working rules not mirrored to CLAUDE.local.md" >&2
+    echo "    Re-run: $SCRIPT_DIR/scripts/sync-rules.sh --memory-dir \"$MEMORY_DIR\" \"$REPO_ROOT\"" >&2
+  fi
+fi
+
 if [ "$SKIP_SCRIPTS" -eq 0 ]; then
   echo
   echo "  Installing kit runtime scripts to ~/.claude/scripts/:"
@@ -1650,6 +1687,9 @@ if [ "$TRUST_KIT_PATHS" -eq 1 ]; then
   echo
   echo "  Updating ~/.claude/settings.json (SessionStart grounding hook):"
   add_session_start_hook_to_settings || true
+  echo
+  echo "  Updating ~/.claude/settings.json (enforcement hooks + attribution):"
+  "$SCRIPT_DIR/scripts/install-hooks.sh" --global --yes --clear-attribution 2>&1 | sed 's/^/    /' || true
   unset TRUSTED_ROOT_PATH
 fi
 

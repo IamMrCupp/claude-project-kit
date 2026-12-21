@@ -186,3 +186,12 @@ assert_links_resolve() {
   [ -f "$(memory_dir)/feedback_chips_use_the_kit.md" ]
   [ -f "$(memory_dir)/feedback_session_scope.md" ]
 }
+
+@test "every MEMORY.md template index line stays one short line (<= 150 chars) (#301)" {
+  # Claude Code loads the index as notes, "one line per memory"; rule text
+  # belongs in the topic file and the CLAUDE.local.md digest, not here.
+  while IFS= read -r line; do
+    len="$(printf '%s' "$line" | wc -m | tr -d ' ')"
+    [ "$len" -le 150 ] || { echo "index line is $len chars: $line"; return 1; }
+  done < <(grep -E '^- \[' "$MEMORY_INDEX")
+}
