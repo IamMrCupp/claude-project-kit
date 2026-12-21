@@ -23,3 +23,5 @@ If the user is about to merge a PR and you have pending changes that should land
 - Before the user merges, scan: is there work staged or in-flight that belongs in this PR? If yes, stop them and push first. If no, confirm and let them merge.
 - If a commit *did* get orphaned (you notice the file list in `gh pr view` doesn't match what you expected), open a small recovery PR explicitly named "restore X (lost from #N)" rather than silently bundling it into a future feature PR.
 - This rule applies equally to PRs the user merges and to auto-merged PRs (release-please, dependabot, etc.) — once merged is once merged.
+
+**Structural enforcement.** The branch-first hook (`block-edit-on-protected-branch.sh`, see [[feedback_no_work_on_main]]) also denies edits on a branch whose work has already merged into `origin/<default>` (#257), with the fresh-branch recipe in the message. `KIT_ALLOW_STALE_BRANCH_EDITS=1` is the per-session override for a deliberate follow-up.
