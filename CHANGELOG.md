@@ -6,6 +6,14 @@ See [Upgrading an existing project](SETUP.md#upgrading-an-existing-project) for 
 
 ---
 
+## [1.14.0](https://github.com/IamMrCupp/claude-project-kit/compare/v1.13.1...v1.14.0) (2026-12-21)
+
+
+### Features
+
+* **scripts:** check-all.sh runner, check-install-drift.sh lint with .kit-source stamp, kit-doctor agent ([4b5fbfd](https://github.com/IamMrCupp/claude-project-kit/commit/4b5fbfd83837fcfeb52e11b7afc26497096f185a))
+* **scripts:** check-all.sh runner, check-install-drift.sh lint with .kit-source stamp, kit-doctor agent ([e5f8260](https://github.com/IamMrCupp/claude-project-kit/commit/e5f8260868c88ad7bb357f72258113f9a29d97de))
+
 ## [1.13.1](https://github.com/IamMrCupp/claude-project-kit/compare/v1.13.0...v1.13.1) (2026-12-21)
 
 
