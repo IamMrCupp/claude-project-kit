@@ -21,12 +21,13 @@ setup() {
 #!/usr/bin/env bash
 echo "$*" >> "${FAKE_GH_LOG:-/dev/null}"
 state="${FAKE_GH_STATE:-MERGED}"
-printf '{"number": 42, "state": "%s", "title": "feat: the thing", "url": "https://github.com/example/test-repo/pull/42"}\n' "$state"
+merged_at="${FAKE_GH_MERGED_AT:-$(date -u +%Y-%m-%dT%H:%M:%SZ)}"
+printf '{"number": 42, "state": "%s", "title": "feat: the thing", "url": "https://github.com/example/test-repo/pull/42", "mergedAt": "%s"}\n' "$state" "$merged_at"
 GH
   chmod +x "$TEST_TMP/bin/gh"
   export PATH="$TEST_TMP/bin:$PATH"
   export FAKE_GH_LOG="$TEST_TMP/gh.log"
-  unset FAKE_GH_STATE KIT_POST_MERGE_SKIP_VERIFY
+  unset FAKE_GH_STATE FAKE_GH_MERGED_AT KIT_POST_MERGE_SKIP_VERIFY KIT_POST_MERGE_MAX_AGE
 }
 
 teardown() {
@@ -70,6 +71,37 @@ payload() {
   run bash -c "$(declare -f payload); TEST_REPO='$TEST_REPO'; payload 'gh pr merge 42 --merge' | '$HOOK'"
   [ "$status" -eq 0 ]
   [ -z "$output" ]
+}
+
+@test "post-merge hook is silent when the PR merged long ago (a command that only mentioned gh pr merge)" {
+  export FAKE_GH_MERGED_AT="2026-01-05T10:00:00Z"
+  run bash -c "$(declare -f payload); TEST_REPO='$TEST_REPO'; payload 'gh pr merge 42 --merge' | '$HOOK'"
+  [ "$status" -eq 0 ]
+  [ -z "$output" ]
+  # the window is configurable
+  KIT_POST_MERGE_MAX_AGE=999999999 run bash -c "$(declare -f payload); TEST_REPO='$TEST_REPO'; payload 'gh pr merge 42 --merge' | '$HOOK'"
+  [[ "$output" == *"PR #42"* ]]
+}
+
+@test "post-merge hook takes the PR from the gh pr merge line only — a heredoc mentioning it does not supply a number" {
+  cmd='cat > draft.md <<EOF
+## Session: 2026-12-20 — notes
+- release-please merges its own PR (gh pr merge --merge with github.token), see PR #2
+EOF
+echo 7'
+  run bash -c "$(declare -f payload); TEST_REPO='$TEST_REPO'; payload \"\$1\" | '$HOOK'" _ "$cmd"
+  [ "$status" -eq 0 ]
+  # No number on the invocation's own line → current-branch resolution, never "2" or "2026" or "7"
+  ! grep -q 'pr view 2' "$FAKE_GH_LOG"
+  ! grep -q 'pr view 7' "$FAKE_GH_LOG"
+  grep -q '^pr view --json' "$FAKE_GH_LOG"
+}
+
+@test "post-merge hook uses the first gh pr merge invocation, not a later mention" {
+  run bash -c "$(declare -f payload); TEST_REPO='$TEST_REPO'; payload 'gh pr merge 42 --merge && echo \"gh pr merge 99 later\"' | '$HOOK'"
+  [ "$status" -eq 0 ]
+  grep -q 'pr view 42' "$FAKE_GH_LOG"
+  ! grep -q 'pr view 99' "$FAKE_GH_LOG"
 }
 
 @test "post-merge hook is silent for --auto (arms auto-merge, nothing merged yet)" {

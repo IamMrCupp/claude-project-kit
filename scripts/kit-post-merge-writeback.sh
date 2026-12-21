@@ -27,6 +27,9 @@
 #   KIT_POST_MERGE_SKIP_VERIFY=1   trust the command, skip the gh state check
 #                                  (tests; offline).
 
+# Two guards against a command that only *mentions* `gh pr merge` (a heredoc,
+# a commit message): the PR is taken from the first invocation's own line,
+# and the merge must be recent (mergedAt within KIT_POST_MERGE_MAX_AGE s).
 set -uo pipefail
 
 command -v jq >/dev/null 2>&1 || exit 0
@@ -41,22 +44,29 @@ cmd="$(printf '%s' "$INPUT" | jq -r '.tool_input.command // empty' 2>/dev/null |
 [ -n "$cmd" ] || exit 0
 
 # `gh pr merge` anywhere in the command (chains like `cd x && gh pr merge 5`
-# are the common shape). `--auto` arms GitHub's auto-merge; nothing merged yet.
-grep -qE '(^|[^[:alnum:]_-])gh[[:space:]]+pr[[:space:]]+merge([[:space:]]|$)' <<< "$cmd" || exit 0
-grep -qE -- '(^|[[:space:]])--auto([[:space:]]|$)' <<< "$cmd" && exit 0
+# are the common shape). Only the FIRST match, and only the rest of that
+# line up to a shell operator, is the invocation: a heredoc or commit
+# message that merely mentions `gh pr merge` must not turn a stray number
+# elsewhere in the command into a PR (it did once — a SESSION-LOG draft
+# written with `cat <<EOF` named PR #2 from 2026).
+invocation="$(grep -m1 -oE '(^|[^[:alnum:]_-])gh[[:space:]]+pr[[:space:]]+merge([[:space:]][^&|;]*|$)' <<< "$cmd" || true)"
+[ -n "$invocation" ] || exit 0
+# `--auto` arms GitHub's auto-merge; nothing merged yet.
+grep -qE -- '(^|[[:space:]])--auto([[:space:]]|$)' <<< "$invocation" && exit 0
 
-# The merge's arguments: everything after `gh pr merge` up to a shell
-# operator. The first bare number or PR URL names the PR; none → the PR of
-# the current branch, which gh resolves itself.
-args="$(printf '%s' "$cmd" | sed -E 's/.*gh[[:space:]]+pr[[:space:]]+merge//; s/(&&|\|\||;|\|).*$//')"
+# The first bare number or PR URL in the invocation names the PR; none → the
+# PR of the current branch, which gh resolves itself.
+args="${invocation#*merge}"
 pr=""
+set -f
 for tok in $args; do
   case "$tok" in
     --*) ;;
-    [0-9]*) pr="$tok"; break ;;
     http*://*/pull/*) pr="${tok##*/pull/}"; pr="${pr%%[^0-9]*}"; break ;;
+    *) if [[ "$tok" =~ ^[0-9]+$ ]]; then pr="$tok"; break; fi ;;
   esac
 done
+set +f
 
 # Kit repo? Resolve the working folder the same way the slash commands do.
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -68,13 +78,22 @@ cwd="$(printf '%s' "$INPUT" | jq -r '.cwd // empty' 2>/dev/null || true)"
 wf="$(infer_working_folder "$cwd")"
 [ -n "$wf" ] && [ -f "$wf/SESSION-LOG.md" ] || exit 0
 
-# Confirm the merge actually happened.
+# Confirm the merge actually happened — and happened just now. A PR that is
+# MERGED but old is a command that mentioned `gh pr merge` without running
+# it (the second guard against the heredoc case above). The window is
+# generous because the merge may wait on checks: KIT_POST_MERGE_MAX_AGE
+# seconds, default 900.
 title=""
 url=""
 if [ "${KIT_POST_MERGE_SKIP_VERIFY:-0}" != "1" ]; then
   command -v gh >/dev/null 2>&1 || exit 0
-  view="$(cd "$cwd" && gh pr view ${pr:+"$pr"} --json number,state,title,url 2>/dev/null)" || exit 0
+  view="$(cd "$cwd" && gh pr view ${pr:+"$pr"} --json number,state,title,url,mergedAt 2>/dev/null)" || exit 0
   [ "$(printf '%s' "$view" | jq -r '.state // empty')" = "MERGED" ] || exit 0
+  merged_at="$(printf '%s' "$view" | jq -r '.mergedAt // empty | select(. != "") | fromdateiso8601' 2>/dev/null || true)"
+  if [ -n "$merged_at" ]; then
+    age=$(( $(date +%s) - merged_at ))
+    [ "$age" -le "${KIT_POST_MERGE_MAX_AGE:-900}" ] || exit 0
+  fi
   pr="$(printf '%s' "$view" | jq -r '.number // empty')"
   title="$(printf '%s' "$view" | jq -r '.title // empty')"
   url="$(printf '%s' "$view" | jq -r '.url // empty')"
