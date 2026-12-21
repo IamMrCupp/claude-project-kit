@@ -72,6 +72,7 @@ Every `.bats` file under `tests/` and every `.exp` under `tests/interactive/` ap
 |---|---|
 | `archive_ticket.bats` | `archive-ticket.sh` — move a resolved ticket scratchpad into `tickets/archive/` |
 | `check_autonomy_scope.bats` | `check-autonomy-scope.sh` — autonomy memories ("keep rolling") must carry a scope line |
+| `check_log_gap.bats` | `check-log-gap.sh` — SESSION-LOG.md newest entry vs commits on the default branch; release automation ignored |
 | `check_convention_drift.bats` | `check-convention-drift.sh` — `CONTEXT.md` vs auto-memory convention drift |
 | `convert_to_shared.bats` | `convert-to-shared.sh` — migrate a per-repo working folder out of a workspace |
 | `infer_working_folder.bats` | `lib/infer.sh::infer_working_folder` — read the auto-memory pointer |
@@ -92,6 +93,7 @@ Every `.bats` file under `tests/` and every `.exp` under `tests/interactive/` ap
 | File | Covers |
 |---|---|
 | `block_edit_on_protected_branch.bats` | `block-edit-on-protected-branch.sh` — PreToolUse Edit/Write hook (branch-first, plus the stale post-merge branch check) |
+| `kit_post_merge_writeback.bats` | `kit-post-merge-writeback.sh` — PostToolUse Bash hook: SESSION-LOG writeback reminder after a verified `gh pr merge`, silent otherwise |
 | `commit_format_hook.bats` | `block-forbidden-commit-patterns.sh` — PreToolUse Bash hook (forbidden commit patterns) |
 | `kit_session_start.bats` | `kit-session-start.sh` — SessionStart hook: capped grounding floor, zero output for non-kit repos and `resume`, lint verdict, `KIT_SESSION_FULL=1` opt-in |
 

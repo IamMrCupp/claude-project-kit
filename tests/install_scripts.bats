@@ -98,6 +98,14 @@ teardown() {
   [ "$status" -eq 0 ]
 }
 
+@test "install-scripts.sh installs check-log-gap.sh and it runs from the install location (#263)" {
+  run "$INSTALL" --global
+  [ "$status" -eq 0 ]
+  [ -x "$TEST_HOME/.claude/scripts/check-log-gap.sh" ]
+  run "$TEST_HOME/.claude/scripts/check-log-gap.sh" "$TEST_TMP/nope"
+  [ "$status" -eq 0 ]
+}
+
 @test "install-scripts.sh installs the SessionStart grounding hook (#266)" {
   run "$INSTALL" --global
   [ "$status" -eq 0 ]

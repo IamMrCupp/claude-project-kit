@@ -91,6 +91,24 @@ live memory an agent already loaded (#258). Run the read-only lint:
   asserted a pole it recognizes. Report it verbatim — it is *not* a clean
   result, and reading it as one is the failure the message exists to prevent.
 
+## Step 6 — log gap (SESSION-LOG.md vs the default branch)
+
+`SESSION-LOG.md` is the one planning doc the repo cannot rebuild, and the one
+that falls behind silently (#263). Run the read-only lint:
+
+```bash
+~/.claude/scripts/check-log-gap.sh 2>&1; echo "exit=$?"
+```
+
+- `exit=0` + "is current (newest entry …)" → clean.
+- `exit=1` → the log is behind: it prints the newest entry date, how many
+  commits on `origin/<default>` postdate it, and the merged PR numbers with
+  no entry. Quote that block in the verdict and name `/session-end` as the fix.
+- `exit=2` or "command not found" → helper not installed; point at
+  `scripts/install-scripts.sh --global`. Not a gap hit.
+- "nothing to check" / "nothing to compare" (exit 0) → no log, no dated
+  entry, or no default branch to read. Report it verbatim, as in Step 5.
+
 ## Hand back
 
 A single markdown table — one row per resource:
@@ -99,9 +117,10 @@ A single markdown table — one row per resource:
 
 Followed by a one-line verdict on the next line:
 
-- **OK** — disk MEMORY.md matches runtime auto-memory, all expected files present, no convention drift.
+- **OK** — disk MEMORY.md matches runtime auto-memory, all expected files present, no convention drift, log current.
 - **MISMATCH** — disk MEMORY.md and runtime auto-memory differ; quote the specific signal (e.g. "disk has 22 entries, runtime has 4").
 - **MISSING** — one or more expected files not found at their resolved paths.
 - **DRIFT** — Step 5 found a CONTEXT.md convention contradicting its owning `feedback_*` memory; quote the CONFLICT block. Auto-memory is the source of truth (#258).
+- **GAP** — Step 6 found commits on the default branch dated after the newest SESSION-LOG entry; quote the block. The fix is `/session-end`, not a code change (#263).
 
-Don't propose fixes. If MISMATCH, MISSING, or DRIFT fires, tell me which one and let me decide next steps.
+Don't propose fixes. If MISMATCH, MISSING, DRIFT, or GAP fires, tell me which one and let me decide next steps.
