@@ -75,8 +75,14 @@ while [ $# -gt 0 ]; do
   esac
 done
 
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=lib/infer.sh
+. "$SCRIPT_DIR/lib/infer.sh"
+
 if [ -z "$REPO_DIR" ]; then
-  REPO_DIR="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
+  # Logical path, like bootstrap.sh and upgrade.sh (git's --show-toplevel
+  # resolves symlinks, which would key a different memory dir).
+  REPO_DIR="$(find_repo_root "$PWD")"
 fi
 if [ ! -d "$REPO_DIR" ]; then
   echo "error: repo dir not found: $REPO_DIR" >&2
@@ -85,15 +91,33 @@ fi
 REPO_DIR="$(cd "$REPO_DIR" && pwd)"
 
 if [ -z "$MEMORY_DIR" ]; then
-  # Same derivation as kit-print-memory-pointer.sh: the main checkout keys
-  # auto-memory, so a linked worktree resolves to the main repo's memory.
-  common_dir="$(git -C "$REPO_DIR" rev-parse --path-format=absolute --git-common-dir 2>/dev/null || true)"
-  if [ -n "$common_dir" ]; then
-    key_root="$(dirname "$common_dir")"
-  else
-    key_root="$REPO_DIR"
+  # Same key bootstrap.sh / infer.sh use: the repo path with / and . → -,
+  # taken as typed (logical). A linked worktree's .git is a file pointing at
+  # the main checkout, and the main checkout keys the memory, so every
+  # worktree reads the same dir. git stores that pointer as a physical path,
+  # so both forms are tried: logical first, physical second, first hit wins.
+  repo_phys="$(cd "$REPO_DIR" && pwd -P)"
+  main_log="$REPO_DIR"
+  main_phys="$repo_phys"
+  if [ -f "$REPO_DIR/.git" ]; then
+    common_dir="$(git -C "$REPO_DIR" rev-parse --path-format=absolute --git-common-dir 2>/dev/null || true)"
+    if [ -n "$common_dir" ]; then
+      main_phys="$(dirname "$common_dir")"
+      # Map the main checkout's physical path back onto the logical one by
+      # the same worktree → main hop (../.. etc.), so a symlinked parent dir
+      # (/tmp → /private/tmp) still lands on the key bootstrap wrote.
+      main_log="$(python3 -c 'import os,sys; print(os.path.normpath(os.path.join(sys.argv[1], os.path.relpath(sys.argv[2], sys.argv[3]))))' \
+        "$REPO_DIR" "$main_phys" "$repo_phys" 2>/dev/null || echo "$main_phys")"
+    fi
   fi
-  MEMORY_DIR="$HOME/.claude/projects/$(printf '%s' "$key_root" | sed 's|[/.]|-|g')/memory"
+  for key_root in "$main_log" "$main_phys"; do
+    candidate="$HOME/.claude/projects/$(sanitize_path_for_memory "$key_root")/memory"
+    [ -z "$MEMORY_DIR" ] && MEMORY_DIR="$candidate"   # first candidate names the error if none exists
+    if [ -d "$candidate" ]; then
+      MEMORY_DIR="$candidate"
+      break
+    fi
+  done
 fi
 
 if [ ! -d "$MEMORY_DIR" ]; then
@@ -163,6 +187,12 @@ NEW_BLOCK="$(emit_block)"
 CURRENT_BLOCK=""
 HAS_BLOCK=0
 if [ -f "$TARGET" ] && grep -Fq "$BLOCK_START_PREFIX" "$TARGET"; then
+  if ! grep -Fxq "$BLOCK_END" "$TARGET"; then
+    echo "error: $TARGET has the rules block START marker but no END marker." >&2
+    echo "       Rebuilding would drop everything after the START line. Restore the END line" >&2
+    echo "       ($BLOCK_END) or delete the block by hand, then re-run." >&2
+    exit 1
+  fi
   HAS_BLOCK=1
   CURRENT_BLOCK="$(awk -v s="$BLOCK_START_PREFIX" -v e="$BLOCK_END" '
     index($0, s) == 1 { inb = 1 }
@@ -233,7 +263,18 @@ fi
 # Caveats worth surfacing on every run that touches a git repo.
 if git -C "$REPO_DIR" rev-parse --git-dir >/dev/null 2>&1; then
   if ! git -C "$REPO_DIR" check-ignore -q "CLAUDE.local.md" 2>/dev/null; then
-    echo "  ! CLAUDE.local.md is not git-ignored in $REPO_DIR — add it to .gitignore so it is never committed."
+    # .git/info/exclude is local-only, so this keeps "the kit commits nothing
+    # to your repo" while closing the `git add -A` trap for adopters whose
+    # .gitignore block predates CLAUDE.local.md.
+    exclude="$(git -C "$REPO_DIR" rev-parse --git-path info/exclude 2>/dev/null || true)"
+    if [ "$DRY_RUN" -eq 0 ] && [ -n "$exclude" ]; then
+      mkdir -p "$(dirname "$exclude")"
+      grep -qxF 'CLAUDE.local.md' "$exclude" 2>/dev/null || printf 'CLAUDE.local.md\n' >> "$exclude"
+      echo "  ! CLAUDE.local.md is not git-ignored in $REPO_DIR — added it to $exclude (local only)."
+      echo "    Add it to .gitignore to make that stick for every checkout."
+    else
+      echo "  ! CLAUDE.local.md is not git-ignored in $REPO_DIR — add it to .gitignore so it is never committed."
+    fi
   fi
 fi
 if [ -f "$REPO_DIR/AGENTS.md" ]; then

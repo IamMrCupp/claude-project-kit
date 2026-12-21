@@ -139,6 +139,50 @@ write_rule() {
   [ ! -e "$TEST_REPO/CLAUDE.local.md" ]
 }
 
+@test "sync-rules.sh refuses to rebuild when the END marker is missing and leaves the file alone" {
+  write_rule feedback_a.md "A" "Rule A."
+  "$SYNC_RULES" >/dev/null
+  grep -Fv "$END_MARKER" "$TEST_REPO/CLAUDE.local.md" > "$TEST_TMP/broken"
+  printf 'USER TRAILING NOTE\n' >> "$TEST_TMP/broken"
+  cp "$TEST_TMP/broken" "$TEST_REPO/CLAUDE.local.md"
+  write_rule feedback_b.md "B" "Rule B."
+  run "$SYNC_RULES"
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"no END marker"* ]]
+  cmp -s "$TEST_TMP/broken" "$TEST_REPO/CLAUDE.local.md"
+}
+
+@test "sync-rules.sh adds CLAUDE.local.md to .git/info/exclude when it is not git-ignored (once)" {
+  write_rule feedback_a.md "A" "Rule A."
+  run "$SYNC_RULES"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"info/exclude"* ]]
+  git -C "$TEST_REPO" check-ignore -q CLAUDE.local.md
+  "$SYNC_RULES" >/dev/null
+  [ "$(grep -c '^CLAUDE.local.md$' "$TEST_REPO/.git/info/exclude")" -eq 1 ]
+}
+
+@test "sync-rules.sh --dry-run does not touch .git/info/exclude" {
+  write_rule feedback_a.md "A" "Rule A."
+  run "$SYNC_RULES" --dry-run
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"not git-ignored"* ]]
+  ! grep -qs '^CLAUDE.local.md$' "$TEST_REPO/.git/info/exclude"
+}
+
+@test "sync-rules.sh keys the memory dir on the logical repo path, like bootstrap (symlinked parent)" {
+  # bootstrap run from a symlinked path keys memory on that path as typed;
+  # sync-rules must not resolve the symlink and look somewhere else.
+  ln -s "$TEST_REPO" "$TEST_TMP/link"
+  link_mem="$TEST_HOME/.claude/projects/$(echo "$TEST_TMP/link" | sed 's|[/.]|-|g')/memory"
+  mkdir -p "$link_mem"
+  printf -- '---\nname: L\ndescription: Linked rule.\ntype: feedback\n---\n' > "$link_mem/feedback_l.md"
+  cd "$TEST_TMP/link"
+  run "$SYNC_RULES"
+  [ "$status" -eq 0 ]
+  grep -Fq 'Linked rule.' "$TEST_TMP/link/CLAUDE.local.md"
+}
+
 # ── bootstrap wiring ─────────────────────────────────────────────────────
 
 @test "bootstrap writes the rules block into CLAUDE.local.md and git-ignores it" {

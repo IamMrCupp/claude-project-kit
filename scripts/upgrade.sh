@@ -226,7 +226,9 @@ echo
 # ─── Step 2b — refresh the working-rules digest in CLAUDE.local.md ────────
 if [ "$SKIP_RULES" -eq 0 ]; then
   echo "── Step 2b — refreshing working rules in CLAUDE.local.md ──"
-  "$SCRIPT_DIR/sync-rules.sh" --memory-dir "$INFERRED_MEMORY"
+  if ! "$SCRIPT_DIR/sync-rules.sh" --memory-dir "$INFERRED_MEMORY"; then
+    echo "  ! sync-rules.sh failed — CLAUDE.local.md not refreshed; the rest of the upgrade continues." >&2
+  fi
   echo
 fi
 
