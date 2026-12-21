@@ -1,6 +1,6 @@
 ---
 name: Don't manually tag releases when release automation is configured
-description: If the project uses release-please (or similar), do nothing release-wise after a normal PR merge — the automation opens/updates a release PR. Manual `gh release create` is a fallback for when the automation is broken.
+description: If the project uses release-please (or similar), do nothing release-wise after a normal PR merge — the automation opens/updates a release PR, and either auto-merges it or leaves it to the user. Manual `gh release create` is a fallback for when the automation is broken.
 type: feedback
 ---
 
@@ -11,7 +11,7 @@ For release-please specifically:
 - Merging the release PR creates the tag + GitHub Release in one action.
 
 **How to apply:**
-- When informed that a normal feature / fix PR merged: **do nothing release-wise.** The release automation will open or update its release PR within seconds. The user is responsible for reviewing and merging that PR when they're ready to cut a release.
+- When informed that a normal feature / fix PR merged: **do nothing release-wise.** The release automation will open or update its release PR within seconds. Who merges that PR is the project's call: a repo with a `release-pr-automerge.yml` workflow (or a merge step inside `release-please.yml`) merges it on its own; otherwise the user merges it when they want to cut a release. Don't merge it yourself unless asked.
 - When informed that a **release PR** (titled like `chore(main): release <version>`) merged: the tag + release are already published — no further action needed.
 - **Commit types matter.** `feat:` → minor bump, `fix:` → patch bump, `feat!:` or `BREAKING CHANGE:` in body → major. Non-bumping types (`docs:`, `chore:`, `test:`, etc.) don't trigger a release on their own but appear in the CHANGELOG once the next bumping commit lands. (Some kits intentionally configure `docs:` to bump — check `release-please-config.json` if one's present.)
 - **CHANGELOG-in-PR is not required** under release-please. Hand-written entries in feature PRs are fine (release-please merges cleanly) but not necessary.

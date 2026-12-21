@@ -1,18 +1,77 @@
 name: release-please
 
+# On every push to main, open or update a release PR with the next version and
+# CHANGELOG.md from the Conventional Commits since the last release. Merging
+# that PR tags the release; nothing is released until then.
+#
+# The release PR is merged for you (see release-pr-automerge.yml). The merge
+# path depends on whether the RELEASE_PLEASE_PAT secret exists:
+#   - PAT set (same secret name as the bench repos): the release PR runs CI,
+#     release-pr-automerge.yml merges it once every check passes, and the
+#     PAT-authored push re-runs this workflow, which cuts the tag + release.
+#   - No PAT: a PR opened with github.token never runs CI, and a merge pushed
+#     with github.token never triggers this workflow. So the fallback step
+#     below merges the release PR right away and dispatches this workflow by
+#     hand; workflow_dispatch is the one event github.token may trigger.
+
 on:
   push:
     branches: [main]
+  # Re-run on demand (also used by the no-PAT fallback below).
+  workflow_dispatch:
 
 permissions:
   contents: write
   pull-requests: write
+  actions: write
+
+# One run at a time: the dispatched run queues behind the push that merged.
+concurrency:
+  group: release-please
+  cancel-in-progress: false
 
 jobs:
   release-please:
     runs-on: ubuntu-latest
+    env:
+      # secrets.* isn't allowed in a step's `if`; env is.
+      HAS_PAT: ${{ secrets.RELEASE_PLEASE_PAT != '' }}
     steps:
-      - uses: googleapis/release-please-action@v5
+      - id: release
+        uses: googleapis/release-please-action@v5
         with:
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
+          token: ${{ secrets.RELEASE_PLEASE_PAT || github.token }}
+
+      - name: Merge the release PR (no-PAT fallback)
+        if: steps.release.outputs.prs_created == 'true' && env.HAS_PAT == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR_JSON: ${{ steps.release.outputs.pr }}
+        run: |
+          set -u
+          PR=$(printf '%s' "$PR_JSON" | jq -r .number)
+          # Mergeability is computed after the PR is opened; give it a moment.
+          for _ in 1 2 3 4 5 6; do
+            state=$(gh pr view "$PR" -R "$REPO" --json mergeable --jq .mergeable)
+            [ "$state" = MERGEABLE ] && break
+            echo "#$PR mergeable=$state, waiting"; sleep 10
+          done
+          sha=$(gh pr view "$PR" -R "$REPO" --json headRefOid --jq .headRefOid)
+          # Empty body: the default lists every change, which release-please
+          # would then repeat in the changelog. --match-head-commit refuses if
+          # release-please pushed again meanwhile; the next run merges that.
+          if ! gh pr merge "$PR" -R "$REPO" --merge --body "" --match-head-commit "$sha"; then
+            for _ in 1 2 3 4 5 6; do
+              if [ "$(gh pr view "$PR" -R "$REPO" --json state --jq .state)" = MERGED ]; then
+                echo "#$PR was merged meanwhile."; break
+              fi
+              sleep 5
+            done
+            [ "$(gh pr view "$PR" -R "$REPO" --json state --jq .state)" = MERGED ] || exit 1
+          fi
+          # The merge above was pushed with github.token, so no `push` run
+          # follows. Dispatch one to cut the tag + GitHub Release.
+          gh workflow run release-please.yml -R "$REPO" --ref main

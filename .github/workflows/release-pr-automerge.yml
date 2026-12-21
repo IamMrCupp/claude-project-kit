@@ -1,0 +1,88 @@
+name: release-pr-automerge
+
+# Merge release-please's release PR once every check on it passes, so a release
+# ships without a manual merge. Only release-please's own branch triggers this;
+# every other PR stays a manual merge. Same shape as the bench repos.
+#
+# Not GitHub's auto-merge: that needs required checks on main, and the bats
+# workflow's path filter never reports on a release PR (CHANGELOG.md + the
+# manifest), so a rule like that would block it for good.
+#
+# This path needs the RELEASE_PLEASE_PAT secret: a release PR opened with
+# github.token runs no workflows, so nothing here ever fires, and a merge
+# pushed with github.token would not re-run release-please to cut the tag.
+# Without the secret, release-please.yml's fallback step merges instead.
+#
+# workflow_run always runs this file as it is on main, never a PR's copy.
+
+on:
+  workflow_run:
+    # The only workflow a release PR's files (*.md + the manifest) trigger.
+    workflows: [markdown link check]
+    types: [completed]
+    branches: ["release-please--**"]
+
+permissions:
+  contents: read
+
+# One merge at a time; a second run finds the PR already merged and stops.
+concurrency:
+  group: release-pr-automerge-${{ github.event.workflow_run.head_branch }}
+  cancel-in-progress: false
+
+jobs:
+  merge:
+    # A fork can name its branch like the release branch, so the run has to
+    # come from this repo, not only carry that name.
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - name: Merge the release PR
+        env:
+          # The PAT, not github.token: a merge pushed with github.token
+          # triggers no workflows, so release-please would never cut the
+          # release.
+          GH_TOKEN: ${{ secrets.RELEASE_PLEASE_PAT }}
+          REPO: ${{ github.repository }}
+          BRANCH: ${{ github.event.workflow_run.head_branch }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then echo "RELEASE_PLEASE_PAT isn't set"; exit 1; fi
+          pr=$(gh pr list -R "$REPO" --head "$BRANCH" --base main --state open \
+                 --label "autorelease: pending" --json number,headRefOid \
+                 --jq ".[] | select(.headRefOid == \"$SHA\") | .number")
+          if [ -z "$pr" ]; then
+            echo "No open release PR at $SHA. It moved on since this run, or it's already merged."
+            exit 0
+          fi
+          # Every check on the PR, not just the workflow that woke this up.
+          not_done=$(gh pr view "$pr" -R "$REPO" --json statusCheckRollup --jq '
+            if (.statusCheckRollup | length) == 0 then "no checks reported yet" else empty end,
+            ([.statusCheckRollup[]
+             | select((.status // "COMPLETED") != "COMPLETED"
+                      or ((.conclusion // .state) | IN("SUCCESS","SKIPPED","NEUTRAL") | not))
+             | "\(.name // .context): \(.status // "") \(.conclusion // .state)"] | .[])')
+          if [ -n "$not_done" ]; then
+            echo "Not merging #$pr yet. These checks are still running or didn't pass:"
+            echo "$not_done"
+            exit 0
+          fi
+          # --match-head-commit refuses if release-please pushed again meanwhile;
+          # that newer commit gets its own checks and its own try.
+          # Empty body: the default lists every change, which release-please
+          # would then repeat in the changelog.
+          if ! gh pr merge "$pr" -R "$REPO" --merge --body "" --match-head-commit "$SHA"; then
+            # Someone merged it by hand at the same moment. That's fine. GitHub
+            # can say "merge already in progress" before the PR shows merged.
+            for _ in 1 2 3 4 5 6; do
+              if [ "$(gh pr view "$pr" -R "$REPO" --json state --jq .state)" = MERGED ]; then
+                echo "#$pr was merged by someone else meanwhile."
+                exit 0
+              fi
+              sleep 5
+            done
+            exit 1
+          fi
