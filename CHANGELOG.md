@@ -6,6 +6,14 @@ See [Upgrading an existing project](SETUP.md#upgrading-an-existing-project) for 
 
 ---
 
+## [1.11.0](https://github.com/IamMrCupp/claude-project-kit/compare/v1.10.1...v1.11.0) (2026-12-21)
+
+
+### Features
+
+* **hooks:** kit-post-merge-writeback.sh fires the SESSION-LOG reminder after a verified gh pr merge ([c4706e0](https://github.com/IamMrCupp/claude-project-kit/commit/c4706e0cb56a4f34406d6d6201e3b9055fd71eb5))
+* **hooks:** kit-post-merge-writeback.sh fires the SESSION-LOG reminder after a verified gh pr merge ([6eaee0c](https://github.com/IamMrCupp/claude-project-kit/commit/6eaee0cce01ffa55b1cc352d462012cc6be6a272))
+
 ## [1.10.1](https://github.com/IamMrCupp/claude-project-kit/compare/v1.10.0...v1.10.1) (2026-12-21)
 
 
