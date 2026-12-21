@@ -25,6 +25,7 @@ KIT_COUPLED_COMMANDS=(
 # Kit-coupled agents (code-reviewer is universal — no kit dependency).
 KIT_COUPLED_AGENTS=(
   templates/.claude/agents/session-summarizer.md
+  templates/.claude/agents/kit-doctor.md
 )
 
 @test "every kit-coupled slash command includes a Precheck block" {

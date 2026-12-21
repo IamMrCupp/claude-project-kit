@@ -127,6 +127,14 @@ teardown() {
   [ -f "$TEST_HOME/myrepo/.claude/commands/session-start.md" ]
 }
 
+@test "install-commands.sh installs kit-doctor and stamps commands/ and agents/ with .kit-source (#272)" {
+  run "$INSTALL" --global
+  [ "$status" -eq 0 ]
+  [ -f "$TEST_HOME/.claude/agents/kit-doctor.md" ]
+  [ "$(sed -n 1p "$TEST_HOME/.claude/commands/.kit-source")" = "$KIT_ROOT" ]
+  [ "$(sed -n 1p "$TEST_HOME/.claude/agents/.kit-source")" = "$KIT_ROOT" ]
+}
+
 @test "install-commands.sh installs the new session-handoff command" {
   run "$INSTALL" --global
   [ "$status" -eq 0 ]

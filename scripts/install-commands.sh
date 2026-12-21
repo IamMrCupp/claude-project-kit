@@ -252,6 +252,17 @@ install_dir() {
 install_dir commands
 install_dir agents
 
+# Stamp where these came from so check-install-drift.sh can compare the
+# installed copies with the kit later (#272). Always refreshed — it records
+# the source, not the files, so write-once doesn't apply.
+if [ "$DRY_RUN" -eq 0 ]; then
+  kit_commit="$(git -C "$KIT_ROOT" rev-parse HEAD 2>/dev/null || echo unknown)"
+  for sub in commands agents; do
+    mkdir -p "$TARGET_BASE/$sub"
+    printf '%s\n%s\n' "$KIT_ROOT" "$kit_commit" > "$TARGET_BASE/$sub/.kit-source"
+  done
+fi
+
 echo
 TOTAL_CHANGED=$(( ${#COPIED[@]} + ${#OVERWROTE[@]} ))
 if [ "$TOTAL_CHANGED" -eq 0 ]; then

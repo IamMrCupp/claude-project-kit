@@ -24,6 +24,11 @@
 #     ("keep rolling") with no scope line (#289).
 #   - check-log-gap.sh — read-only lint that flags when SESSION-LOG.md has
 #     fallen behind the default branch (commits after its newest entry; #263).
+#   - check-all.sh — runs the whole check-* family, one summary, aggregated
+#     exit code; the single entry point /session-verify and kit-doctor use (#272).
+#   - check-install-drift.sh — read-only lint that flags installed kit files
+#     (scripts, commands, agents) that differ from the kit checkout they were
+#     installed from; reads the .kit-source stamp this installer writes (#272).
 #   - check-convention-drift.sh — read-only lint that flags when a CONTEXT.md
 #     convention (e.g. merge strategy) contradicts the auto-memory feedback_*
 #     that owns it. Invoked by /session-verify; optional pre-commit/pre-push
@@ -67,7 +72,9 @@ SHIPPED_SCRIPTS=(
   block-forbidden-commit-patterns.sh
   block-edit-on-protected-branch.sh
   check-convention-drift.sh
+  check-all.sh
   check-autonomy-scope.sh
+  check-install-drift.sh
   check-log-gap.sh
   kit-session-start.sh
   kit-post-merge-writeback.sh
@@ -229,6 +236,12 @@ SKIPPED_IDENTICAL=()
 OVERWROTE=()
 DECLINED=()
 
+write_kit_source_stamp() {   # target dir
+  local kit_commit
+  kit_commit="$(git -C "$KIT_ROOT" rev-parse HEAD 2>/dev/null || echo unknown)"
+  printf '%s\n%s\n' "$KIT_ROOT" "$kit_commit" > "$1/.kit-source"
+}
+
 install_script() {
   local name="$1"
   local src_file="$SRC_DIR/$name"
@@ -287,6 +300,13 @@ install_script() {
 for name in "${SHIPPED_SCRIPTS[@]}"; do
   install_script "$name"
 done
+
+# Stamp where these came from so check-install-drift.sh can compare the
+# installed copies with the kit later (#272). Always refreshed — it records
+# the source, not the files, so write-once doesn't apply.
+if [ "$DRY_RUN" -eq 0 ]; then
+  write_kit_source_stamp "$TARGET_DIR"
+fi
 
 echo
 TOTAL_CHANGED=$(( ${#COPIED[@]} + ${#OVERWROTE[@]} ))

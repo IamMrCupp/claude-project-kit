@@ -183,6 +183,7 @@ fi
   flagged=0
   for lint in "$SELF_DIR"/check-*.sh; do
     [ -x "$lint" ] || continue
+    [ "$(basename "$lint")" = "check-all.sh" ] && continue   # the aggregator, not a lint (#272)
     ran=$((ran + 1))
     "$lint" "$WF" >/dev/null 2>&1
     if [ "$?" -eq 1 ]; then
