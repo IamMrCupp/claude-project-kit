@@ -247,7 +247,10 @@ if ! merge 1 "$tmp" >/dev/null || ! python3 -c 'import json,sys; json.load(open(
   echo "error: settings.json merge failed — nothing changed" >&2
   exit 1
 fi
-mv "$tmp" "$SETTINGS_FILE"
+# cat, not mv: a symlinked settings.json (dotfiles managers) keeps its link
+# and the target gets the change.
+cat "$tmp" > "$SETTINGS_FILE"
+rm -f "$tmp"
 
 if [ -n "$backup" ]; then
   echo "  ✓ updated $SETTINGS_FILE (backup: $backup)"

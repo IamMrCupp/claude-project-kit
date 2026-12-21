@@ -92,6 +92,18 @@ JSON
   [ "$(ls "$TEST_HOME/.claude" | grep -c 'settings.json.bak' || true)" = "$backups_before" ]
 }
 
+@test "install-hooks.sh writes through a symlinked settings.json and keeps the link" {
+  install_kit_scripts
+  mkdir -p "$TEST_HOME/.claude" "$TEST_HOME/dotfiles"
+  printf '{"model": "opus"}\n' > "$TEST_HOME/dotfiles/settings.json"
+  ln -s "$TEST_HOME/dotfiles/settings.json" "$SETTINGS"
+  run "$INSTALL_HOOKS" --global --yes
+  [ "$status" -eq 0 ]
+  [ -L "$SETTINGS" ]
+  [ "$(json_get 'd["model"]')" = "opus" ]
+  [ "$(python3 -c 'import json,sys; print(len(json.load(open(sys.argv[1]))["hooks"]["PreToolUse"]))' "$TEST_HOME/dotfiles/settings.json")" -eq 2 ]
+}
+
 @test "install-hooks.sh --dry-run prints the resulting JSON and writes nothing" {
   install_kit_scripts
   run "$INSTALL_HOOKS" --global --dry-run --clear-attribution
