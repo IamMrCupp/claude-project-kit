@@ -70,6 +70,8 @@ Skip this step entirely if not in workspace mode.
 
 ## Step 5 — convention drift (CONTEXT.md vs auto-memory)
 
+> Steps 5 and 6 can run as one command: `~/.claude/scripts/check-all.sh 2>&1; echo "exit=$?"` runs the whole `check-*` family (including `check-autonomy-scope.sh` and `check-install-drift.sh`) and aggregates — exit 1 means at least one lint flagged, and the summary names which. Still read each flagged lint's block below for the verdict wording. For an interpreted diagnosis, hand the output to the `kit-doctor` agent.
+
 Mutable conventions (merge strategy, branch naming, commit style) are owned by
 auto-memory `feedback_*.md` — `CONTEXT.md` should only *point* at them, never
 restate them. A stale restated rule in `CONTEXT.md` can silently override the

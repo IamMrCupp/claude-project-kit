@@ -19,3 +19,6 @@ demo/*.gif
 demo/*.mp4
 demo/*.webm
 demo/*.png
+
+# install-*.sh stamp: machine-local kit path, never committed (#272)
+.kit-source

@@ -106,6 +106,25 @@ teardown() {
   [ "$status" -eq 0 ]
 }
 
+@test "install-scripts.sh installs check-all.sh and check-install-drift.sh and writes a .kit-source stamp (#272)" {
+  run "$INSTALL" --global
+  [ "$status" -eq 0 ]
+  [ -x "$TEST_HOME/.claude/scripts/check-all.sh" ]
+  [ -x "$TEST_HOME/.claude/scripts/check-install-drift.sh" ]
+  [ -f "$TEST_HOME/.claude/scripts/.kit-source" ]
+  [ "$(sed -n 1p "$TEST_HOME/.claude/scripts/.kit-source")" = "$KIT_ROOT" ]
+  # Freshly installed → the drift lint compares and finds nothing.
+  run "$TEST_HOME/.claude/scripts/check-install-drift.sh"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"matches the checkout"* ]]
+}
+
+@test "install-scripts.sh --dry-run writes no .kit-source stamp (#272)" {
+  run "$INSTALL" --global --dry-run
+  [ "$status" -eq 0 ]
+  [ ! -e "$TEST_HOME/.claude/scripts/.kit-source" ]
+}
+
 @test "install-scripts.sh installs the SessionStart grounding hook (#266)" {
   run "$INSTALL" --global
   [ "$status" -eq 0 ]

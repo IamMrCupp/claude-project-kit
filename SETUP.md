@@ -430,6 +430,12 @@ Projects often add an autonomy memory such as "keep rolling through checklist it
 
 `SESSION-LOG.md` is the one planning doc that cannot be rebuilt from the repo — it holds what only lived in the conversation — and it is the one that silently falls behind ([#263](https://github.com/IamMrCupp/claude-project-kit/issues/263): ten working days, four merged PRs, no entry). `scripts/check-log-gap.sh` compares the newest `## Session: YYYY-MM-DD` heading with the commits on `origin/<default>` and exits 1 when commits are dated after it, listing the count, the newest date and the merged PR numbers the log doesn't account for. Same-day commits and release automation's own commits don't count. Read-only, no fetch; the SessionStart hook runs it with the other `check-*` lints, so a stale log shows up as a `Lint FLAG` line at the next session start. Install with `install-scripts.sh --global`.
 
+## Optional: run every lint at once, and check the install itself
+
+`scripts/check-all.sh` runs the whole `check-*` family installed under `~/.claude/scripts/` and aggregates: one summary line, exit 0 when every lint is clear, 1 when any flagged, 2 when one errored. `--quiet` gives one line per lint. It's the single entry point `/session-verify` and the `kit-doctor` agent use; the SessionStart hook keeps running the lints individually so its output stays capped.
+
+The family gains a fourth member here: `check-install-drift.sh` compares the installed copies of kit scripts, commands and agents with the kit checkout they came from and flags any that differ — the "I pulled the kit but never re-ran the installers" case ([#272](https://github.com/IamMrCupp/claude-project-kit/issues/272)). It finds the checkout through a `.kit-source` stamp (path + commit) that `install-scripts.sh` and `install-commands.sh` write next to what they install. Installs older than the stamp report "nothing to compare" until their next install run; `KIT_SOURCE_DIR=<path>` overrides the stamp. Files you added yourself (no kit counterpart) are never reported. The fix for a flag is the installers' `--force-update` (or `scripts/upgrade.sh`) — unless you customised the file on purpose, in which case copy it under a new name.
+
 ## Manual alternative
 
 If you can't run `bootstrap.sh` (no Bash available, restricted environment, or you just want to see what it does) **or** you'd rather fill the templates by hand instead of running the seed prompt, perform the same work manually.
@@ -448,7 +454,7 @@ The `.claude/` directory holds starter agents and slash commands that match the 
 <framework-dir>/scripts/install-commands.sh --global
 ```
 
-The helper is idempotent and never overwrites existing files. To scope to one repo instead, use `--project <repo-path>`. See [`templates/.claude/README.md`](templates/.claude/README.md) for the full list (two agents + eleven slash commands), the kit-coupling caveat (most commands assume a kit working folder), and manual-copy alternatives.
+The helper is idempotent and never overwrites existing files. To scope to one repo instead, use `--project <repo-path>`. See [`templates/.claude/README.md`](templates/.claude/README.md) for the full list (four agents + eleven slash commands), the kit-coupling caveat (most commands assume a kit working folder), and manual-copy alternatives.
 
 ### Seed auto-memory
 The harness expects memory at `~/.claude/projects/<sanitized-path>/memory/`. Sanitization rule: absolute repo path with `/` replaced by `-`, prefixed with `-`. Example: `/Users/you/Code/acme/foo` → `-Users-you-Code-acme-foo`.
