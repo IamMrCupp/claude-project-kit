@@ -6,6 +6,13 @@ See [Upgrading an existing project](SETUP.md#upgrading-an-existing-project) for 
 
 ---
 
+## [1.13.0](https://github.com/IamMrCupp/claude-project-kit/compare/v1.12.0...v1.13.0) (2026-12-21)
+
+
+### Features
+
+* **hooks:** branch-first hook also blocks edits on a stale post-merge branch ([e373620](https://github.com/IamMrCupp/claude-project-kit/commit/e3736204278e7cf1ce4ea18f22093006e247bb42))
+
 ## [1.12.0](https://github.com/IamMrCupp/claude-project-kit/compare/v1.11.0...v1.12.0) (2026-12-21)
 
 
