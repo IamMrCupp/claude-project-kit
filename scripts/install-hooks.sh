@@ -8,9 +8,11 @@
 # the only layer that still holds the commit-format and branch-first rules no
 # matter what the model decides, so wiring them is not optional polish.
 #
-# Registers, as PreToolUse command hooks:
-#   - block-forbidden-commit-patterns.sh   (matcher: Bash)
-#   - block-edit-on-protected-branch.sh    (matcher: Edit|Write|MultiEdit|NotebookEdit)
+# Registers, as command hooks:
+#   - block-forbidden-commit-patterns.sh   (PreToolUse, matcher: Bash)
+#   - block-edit-on-protected-branch.sh    (PreToolUse, matcher: Edit|Write|MultiEdit|NotebookEdit)
+#   - kit-post-merge-writeback.sh          (PostToolUse, matcher: Bash) — the
+#     SESSION-LOG writeback reminder right after `gh pr merge` (#267)
 # Optionally (--clear-attribution) hides Claude Code's own commit trailer, PR
 # attribution line and session link, so they stop competing with
 # feedback_no_ai_coauthor every session.
@@ -31,9 +33,11 @@ usage() {
   cat <<EOF
 Usage: install-hooks.sh --global [options]
 
-Register the kit's PreToolUse enforcement hooks in ~/.claude/settings.json:
-  - block-forbidden-commit-patterns.sh  (Bash)
-  - block-edit-on-protected-branch.sh   (Edit|Write|MultiEdit|NotebookEdit)
+Register the kit's hooks in ~/.claude/settings.json:
+  - block-forbidden-commit-patterns.sh  (PreToolUse: Bash)
+  - block-edit-on-protected-branch.sh   (PreToolUse: Edit|Write|MultiEdit|NotebookEdit)
+  - kit-post-merge-writeback.sh         (PostToolUse: Bash — SESSION-LOG
+                                         writeback reminder after gh pr merge)
 The scripts must already be installed in ~/.claude/scripts/ (run
 install-scripts.sh --global first); a missing script is skipped, not wired.
 
@@ -87,19 +91,22 @@ SCRIPTS_DIR="$HOME/.claude/scripts"
 SETTINGS_DIR="$HOME/.claude"
 SETTINGS_FILE="$SETTINGS_DIR/settings.json"
 
-# name|matcher pairs — single source of truth for what this script wires.
+# event|name|matcher triples — single source of truth for what this script wires.
 HOOKS=(
-  "block-forbidden-commit-patterns.sh|Bash"
-  "block-edit-on-protected-branch.sh|Edit|Write|MultiEdit|NotebookEdit"
+  "PreToolUse|block-forbidden-commit-patterns.sh|Bash"
+  "PreToolUse|block-edit-on-protected-branch.sh|Edit|Write|MultiEdit|NotebookEdit"
+  "PostToolUse|kit-post-merge-writeback.sh|Bash"
 )
 
 HOOK_ARGS=()
 for entry in "${HOOKS[@]}"; do
-  name="${entry%%|*}"
-  matcher="${entry#*|}"
+  event="${entry%%|*}"
+  rest="${entry#*|}"
+  name="${rest%%|*}"
+  matcher="${rest#*|}"
   path="$SCRIPTS_DIR/$name"
   if [ -x "$path" ]; then
-    HOOK_ARGS+=("$matcher" "$path")
+    HOOK_ARGS+=("$event" "$matcher" "$path")
   else
     echo "  ! $path not installed — skipping (run install-scripts.sh --global, then re-run)" >&2
   fi
@@ -124,7 +131,7 @@ import json, os, sys
 
 settings_file, apply, out_file, clear_attr, dry_run = sys.argv[1:6]
 pairs = sys.argv[6:]
-hooks_wanted = [(pairs[i], pairs[i + 1]) for i in range(0, len(pairs), 2)]
+hooks_wanted = [(pairs[i], pairs[i + 1], pairs[i + 2]) for i in range(0, len(pairs), 3)]
 
 if os.path.exists(settings_file):
     try:
@@ -145,27 +152,31 @@ hooks = data.get("hooks", {})
 if not isinstance(hooks, dict):
     print(f"ERROR hooks in {settings_file} is not an object", file=sys.stderr)
     sys.exit(2)
-pre = hooks.get("PreToolUse", [])
-if not isinstance(pre, list):
-    print(f"ERROR hooks.PreToolUse in {settings_file} is not a list", file=sys.stderr)
-    sys.exit(2)
+events = {}
+for event, _, _ in hooks_wanted:
+    lst = hooks.get(event, [])
+    if not isinstance(lst, list):
+        print(f"ERROR hooks.{event} in {settings_file} is not a list", file=sys.stderr)
+        sys.exit(2)
+    events[event] = lst
 
-def registered(cmd):
+def registered(event, cmd):
     return any(
         isinstance(h, dict) and h.get("command") == cmd
-        for group in pre if isinstance(group, dict)
+        for group in events[event] if isinstance(group, dict)
         for h in (group.get("hooks") or [])
     )
 
-for matcher, cmd in hooks_wanted:
-    if registered(cmd):
-        plan.append(f"  ✓ PreToolUse hook already registered: {cmd}")
+for event, matcher, cmd in hooks_wanted:
+    if registered(event, cmd):
+        plan.append(f"  ✓ {event} hook already registered: {cmd}")
     else:
-        pre.append({"matcher": matcher, "hooks": [{"type": "command", "command": cmd}]})
-        plan.append(f"  + PreToolUse hook ({matcher}): {cmd}")
+        events[event].append({"matcher": matcher, "hooks": [{"type": "command", "command": cmd}]})
+        plan.append(f"  + {event} hook ({matcher}): {cmd}")
 
 if hooks_wanted:
-    hooks["PreToolUse"] = pre
+    for event, lst in events.items():
+        hooks[event] = lst
     data["hooks"] = hooks
 
 if clear_attr == "1":

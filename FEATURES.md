@@ -324,6 +324,10 @@ For the commit-format subset of `CONVENTIONS.md` (no `Co-Authored-By: Claude` tr
 
 Opt-in, per machine: `scripts/install-scripts.sh --global` installs the script, then `scripts/install-hooks.sh --global` wires it into `~/.claude/settings.json` (the hand-merge snippet in [SETUP.md → Optional: commit-format enforcement hook](SETUP.md#optional-commit-format-enforcement-hook) is the fallback). The hook explicitly allows `gh issue|pr|release` write-subcommands so describing the rules in issue/PR bodies isn't a false positive. Closes #236 (the deferred Option C from #204).
 
+### Post-merge writeback reminder hook (optional, recommended)
+
+The kit's SESSION-LOG trigger is "a PR merged", not "the session is over" (#264) — but a trigger only a human remembers is the gap #263 documented. `scripts/kit-post-merge-writeback.sh` is a `PostToolUse` hook on `Bash` that recognises a successful `gh pr merge`, verifies the PR is `MERGED` via `gh pr view`, and — only in a kit-bootstrapped repo — puts a note next to the tool result: this PR, this moment, run `/session-end`. `--auto`, failed merges, unrelated commands and non-kit repos get nothing. `install-hooks.sh --global` wires it with the enforcement hooks.
+
 ### SessionStart auto-grounding hook (optional, recommended)
 
 Grounding used to be manual — every session started with someone remembering to run `/session-start`, and the kit's lints only ran when a command invoked them. The kit ships `scripts/kit-session-start.sh` as a Claude Code `SessionStart` hook that injects a grounding block automatically at the start of every session in a kit-bootstrapped repo. Default output is a **≤25-line floor** — working-folder path, current phase/status, the newest `SESSION-LOG.md` entry, each `check-*` lint's verdict, and an open-PR summary (the class of fact that goes stale in `CONTEXT.md` between sessions) — ending in a pointer to `/session-start` for the full load. `CONTEXT.md` is **never inlined** in the floor (it runs ~32KB; this is a context tax paid by every session). Set `KIT_SESSION_FULL=1` to have the hook load the full `/session-start`-equivalent context every session instead.

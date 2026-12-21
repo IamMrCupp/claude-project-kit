@@ -58,6 +58,28 @@ json_get() {
   grep -Fq "\"$EDIT_HOOK\"" "$SETTINGS"
 }
 
+@test "install-hooks.sh registers the post-merge writeback hook as PostToolUse Bash (#267)" {
+  install_kit_scripts
+  run "$INSTALL_HOOKS" --global --yes
+  [ "$status" -eq 0 ]
+  [ "$(json_get 'len(d["hooks"]["PostToolUse"])')" -eq 1 ]
+  [ "$(json_get 'd["hooks"]["PostToolUse"][0]["matcher"]')" = "Bash" ]
+  [ "$(json_get 'd["hooks"]["PostToolUse"][0]["hooks"][0]["command"]')" = "$TEST_HOME/.claude/scripts/kit-post-merge-writeback.sh" ]
+  [[ "$output" == *"PostToolUse hook (Bash)"* ]]
+}
+
+@test "install-hooks.sh keeps an existing PostToolUse hook and does not duplicate the kit's" {
+  install_kit_scripts
+  mkdir -p "$TEST_HOME/.claude"
+  printf '{"hooks": {"PostToolUse": [{"matcher": "Bash", "hooks": [{"type": "command", "command": "/opt/after.sh"}]}]}}\n' > "$SETTINGS"
+  "$INSTALL_HOOKS" --global --yes >/dev/null
+  run "$INSTALL_HOOKS" --global --yes
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"no change"* ]]
+  [ "$(json_get 'len(d["hooks"]["PostToolUse"])')" -eq 2 ]
+  [ "$(json_get 'd["hooks"]["PostToolUse"][0]["hooks"][0]["command"]')" = "/opt/after.sh" ]
+}
+
 @test "install-hooks.sh keeps existing hooks, permissions and other keys" {
   install_kit_scripts
   mkdir -p "$TEST_HOME/.claude"

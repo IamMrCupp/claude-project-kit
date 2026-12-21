@@ -67,6 +67,7 @@ SHIPPED_SCRIPTS=(
   check-convention-drift.sh
   check-autonomy-scope.sh
   kit-session-start.sh
+  kit-post-merge-writeback.sh
   lib/infer.sh
 )
 
