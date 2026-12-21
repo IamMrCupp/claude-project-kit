@@ -125,7 +125,7 @@ EOF
   [[ "$output" == *"Suggested MEMORY.md additions"* ]]
   # Index lines come from memory-templates/MEMORY.md, e.g. push_branches
   [[ "$output" == *"feedback_push_branches.md"* ]]
-  [[ "$output" == *"MEMORY.md is user-curated"* ]]
+  [[ "$output" == *"never creates one"* ]]
 }
 
 @test "sync-memory.sh tilde expansion works" {
@@ -250,4 +250,131 @@ EOF
   [[ "$output" == *"cd into a kit-bootstrapped repo"* ]]
 
   export HOME="$HOME_BACKUP"
+}
+
+# ── #296: refresh unedited older kit copies + keep MEMORY.md index lines ──
+# A throwaway kit checkout with two commits, so the history checks run the
+# same everywhere (CI clones the real kit shallow).
+
+fake_kit_setup() {
+  FAKE_KIT="$TEST_TMP/kit"
+  mkdir -p "$FAKE_KIT/scripts/lib" "$FAKE_KIT/memory-templates"
+  cp "$KIT_ROOT/scripts/sync-memory.sh" "$FAKE_KIT/scripts/"
+  cp "$KIT_ROOT/scripts/lib/infer.sh" "$FAKE_KIT/scripts/lib/"
+  git -C "$FAKE_KIT" init -q
+  printf -- '---\nname: Rule A\ndescription: A v1\n---\n\nRule A, first wording.\n' > "$FAKE_KIT/memory-templates/feedback_a.md"
+  printf -- '---\nname: Rule B\ndescription: B v1\n---\n\nRule B.\n' > "$FAKE_KIT/memory-templates/feedback_b.md"
+  printf '# Memory Index\n\n- [Rule A](feedback_a.md) — a, first hook\n- [Rule B](feedback_b.md) — b hook\n' > "$FAKE_KIT/memory-templates/MEMORY.md"
+  git -C "$FAKE_KIT" add -A
+  git -C "$FAKE_KIT" -c user.name=t -c user.email=t@example.com commit -q -m v1
+  printf -- '---\nname: Rule A\ndescription: A v2\n---\n\nRule A, second wording.\n' > "$FAKE_KIT/memory-templates/feedback_a.md"
+  printf -- '---\nname: Rule C\ndescription: C v1\n---\n\nRule C.\n' > "$FAKE_KIT/memory-templates/feedback_c.md"
+  printf '# Memory Index\n\n- [Rule A](feedback_a.md) — a, second hook\n- [Rule B](feedback_b.md) — b hook\n- [Rule C](feedback_c.md) — c hook\n' > "$FAKE_KIT/memory-templates/MEMORY.md"
+  git -C "$FAKE_KIT" add -A
+  git -C "$FAKE_KIT" -c user.name=t -c user.email=t@example.com commit -q -m v2
+  FAKE_SYNC="$FAKE_KIT/scripts/sync-memory.sh"
+  A_V1="$(git -C "$FAKE_KIT" show HEAD~1:memory-templates/feedback_a.md)"
+  A_V2="$(cat "$FAKE_KIT/memory-templates/feedback_a.md")"
+}
+
+seed_target_v1() {
+  # A project seeded from kit v1: a (old), b (unchanged), kit-authored index.
+  printf '%s\n' "$A_V1" > "$TARGET/feedback_a.md"
+  cp "$FAKE_KIT/memory-templates/feedback_b.md" "$TARGET/feedback_b.md"
+  printf '# Memory Index\n\n- [Rule A](feedback_a.md) — a, first hook\n- [Rule B](feedback_b.md) — b hook\n- [Mine](mine.md) — my own note\n' > "$TARGET/MEMORY.md"
+}
+
+@test "sync-memory.sh refreshes a copy that is an unedited older kit version" {
+  fake_kit_setup; seed_target_v1
+  run "$FAKE_SYNC" "$TARGET"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"refreshed feedback_a.md"* ]]
+  [[ "$output" == *"copied feedback_c.md"* ]]
+  [ "$(cat "$TARGET/feedback_a.md")" = "$A_V2" ]
+  [[ "$output" != *"Outdated files"* ]]
+}
+
+@test "sync-memory.sh never refreshes a copy that matches no kit version" {
+  fake_kit_setup; seed_target_v1
+  printf '\nMy own addition.\n' >> "$TARGET/feedback_a.md"
+  before="$(cat "$TARGET/feedback_a.md")"
+  run "$FAKE_SYNC" "$TARGET"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"Outdated files"* ]]
+  [[ "$output" == *"feedback_a.md"* ]]
+  [[ "$output" == *"match no version the kit has shipped"* ]]
+  [ "$(cat "$TARGET/feedback_a.md")" = "$before" ]
+}
+
+@test "sync-memory.sh --no-refresh reports an older kit version as outdated and leaves it" {
+  fake_kit_setup; seed_target_v1
+  run "$FAKE_SYNC" --no-refresh "$TARGET"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"Outdated files"* ]]
+  [ "$(cat "$TARGET/feedback_a.md")" = "$A_V1" ]
+}
+
+@test "sync-memory.sh adds a missing MEMORY.md line, replaces an older kit line, keeps user lines" {
+  fake_kit_setup; seed_target_v1
+  run "$FAKE_SYNC" "$TARGET"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"replaced older kit MEMORY.md line for feedback_a.md"* ]]
+  [[ "$output" == *"added MEMORY.md line for feedback_c.md"* ]]
+  expected="$(printf '# Memory Index\n\n- [Rule A](feedback_a.md) — a, second hook\n- [Rule B](feedback_b.md) — b hook\n- [Mine](mine.md) — my own note\n- [Rule C](feedback_c.md) — c hook\n')"
+  [ "$(cat "$TARGET/MEMORY.md")" = "$expected" ]
+}
+
+@test "sync-memory.sh keeps a MEMORY.md line the user edited" {
+  fake_kit_setup; seed_target_v1
+  printf '# Memory Index\n\n- [Rule A](feedback_a.md) — my own hook for a\n' > "$TARGET/MEMORY.md"
+  run "$FAKE_SYNC" "$TARGET"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"kept as you wrote them"* ]]
+  grep -Fxq -- '- [Rule A](feedback_a.md) — my own hook for a' "$TARGET/MEMORY.md"
+  ! grep -Fq -- 'a, second hook' "$TARGET/MEMORY.md"
+}
+
+@test "sync-memory.sh --no-index leaves MEMORY.md alone and prints suggestions" {
+  fake_kit_setup; seed_target_v1
+  before="$(cat "$TARGET/MEMORY.md")"
+  run "$FAKE_SYNC" --no-index "$TARGET"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"Suggested MEMORY.md additions"* ]]
+  [[ "$output" == *"left alone (--no-index)"* ]]
+  [ "$(cat "$TARGET/MEMORY.md")" = "$before" ]
+}
+
+@test "sync-memory.sh --dry-run previews refresh and index changes and writes nothing" {
+  fake_kit_setup; seed_target_v1
+  before_idx="$(cat "$TARGET/MEMORY.md")"
+  run "$FAKE_SYNC" --dry-run "$TARGET"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"would refresh feedback_a.md"* ]]
+  [[ "$output" == *"would replace older kit MEMORY.md line for feedback_a.md"* ]]
+  [[ "$output" == *"would add MEMORY.md line for feedback_c.md"* ]]
+  [ "$(cat "$TARGET/feedback_a.md")" = "$A_V1" ]
+  [ "$(cat "$TARGET/MEMORY.md")" = "$before_idx" ]
+  [ ! -e "$TARGET/feedback_c.md" ]
+}
+
+@test "sync-memory.sh refresh + index is idempotent" {
+  fake_kit_setup; seed_target_v1
+  "$FAKE_SYNC" "$TARGET" >/dev/null
+  snapshot="$(cat "$TARGET"/*.md)"
+  run "$FAKE_SYNC" "$TARGET"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"Already in sync"* ]]
+  [ "$(cat "$TARGET"/*.md)" = "$snapshot" ]
+}
+
+@test "sync-memory.sh without kit git history falls back to report-only" {
+  fake_kit_setup; seed_target_v1
+  rm -rf "$FAKE_KIT/.git"
+  before_idx="$(cat "$TARGET/MEMORY.md")"
+  run "$FAKE_SYNC" "$TARGET"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"not a git checkout"* ]]
+  [[ "$output" == *"Outdated files"* ]]
+  [ "$(cat "$TARGET/feedback_a.md")" = "$A_V1" ]
+  [ "$(cat "$TARGET/MEMORY.md")" = "$before_idx" ]
 }

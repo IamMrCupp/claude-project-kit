@@ -157,7 +157,7 @@ Works the same for greenfield repos and ones you're adopting it on mid-stream �
 ├── pull-ticket.sh           ← terminal-driven /pull-ticket equivalent (read-only)
 ├── scripts/                 ← post-bootstrap helpers (idempotent, write-once by default)
 │   ├── install-commands.sh  ← install slash commands + agents (--global | --project)
-│   ├── sync-memory.sh       ← copy any newly-shipped memory templates into existing auto-memory
+│   ├── sync-memory.sh       ← copy new memory templates + refresh unedited older kit copies in existing auto-memory
 │   ├── sync-templates.sh    ← refresh working-folder / workspace templates without clobbering edits
 │   └── rename-workspace.sh  ← rename a workspace folder + rewrite path refs across auto-memory
 ├── docs/adr/                ← Architecture Decision Records (see README inside)

@@ -81,7 +81,7 @@ Every `.bats` file under `tests/` and every `.exp` under `tests/interactive/` ap
 | `pull_ticket.bats` | `pull-ticket.sh` — pull a tracker ticket into a per-ticket scratchpad |
 | `rename_workspace.bats` | `rename-workspace.sh` — rename a workspace folder and fix up its pointers |
 | `sanitize_dotted_paths.bats` | auto-memory path sanitization replaces both `/` and `.` |
-| `sync_memory.bats` | `sync-memory.sh` — copy missing memory templates, report drift, never overwrite |
+| `sync_memory.bats` | `sync-memory.sh` — copy missing memory templates, refresh unedited older kit copies, keep kit-authored MEMORY.md lines current, never touch user edits |
 | `sync_templates.bats` | `sync-templates.sh` — copy missing working-folder / workspace templates |
 | `upgrade.bats` | `upgrade.sh` — the one-command upgrade orchestrator |
 
