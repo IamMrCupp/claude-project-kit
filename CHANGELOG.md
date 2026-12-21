@@ -6,6 +6,14 @@ See [Upgrading an existing project](SETUP.md#upgrading-an-existing-project) for 
 
 ---
 
+## [1.12.0](https://github.com/IamMrCupp/claude-project-kit/compare/v1.11.0...v1.12.0) (2026-12-21)
+
+
+### Features
+
+* **scripts:** check-log-gap.sh flags a SESSION-LOG that has fallen behind the default branch ([b042411](https://github.com/IamMrCupp/claude-project-kit/commit/b042411185b706d310ea50f5a250c64249ff2dc2))
+* **scripts:** check-log-gap.sh flags a SESSION-LOG that has fallen behind the default branch ([d06526c](https://github.com/IamMrCupp/claude-project-kit/commit/d06526c29a6732671cbbb27e22d5ce42b3cb82c7))
+
 ## [1.11.0](https://github.com/IamMrCupp/claude-project-kit/compare/v1.10.1...v1.11.0) (2026-12-21)
 
 
