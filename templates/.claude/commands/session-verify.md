@@ -34,7 +34,7 @@ echo "$MEM_DIR"
 ls -1 "$MEM_DIR" 2>/dev/null || echo "(directory does not exist)"
 ```
 
-The `git rev-parse` step makes the resolution worktree-aware: from inside a `git worktree`, it walks up to the parent repo's `.git` directory before sanitizing, matching where bootstrap seeded auto-memory.
+The `git rev-parse` step makes the resolution worktree-aware: from inside a `git worktree`, it walks up to the parent repo's `.git` directory before sanitizing, matching where bootstrap seeded auto-memory. This inline form assumes the default location. If `CLAUDE_CONFIG_DIR` or `CLAUDE_CODE_PROJECT_DIR_NAME` is set, or `autoMemoryDirectory` appears in any `settings.json`, the installed helper is the authority instead — run `~/.claude/scripts/kit-print-memory-pointer.sh` and use the directory of the path it prints (#306).
 
 ## Step 2 — compare on-disk MEMORY.md to runtime auto-memory
 

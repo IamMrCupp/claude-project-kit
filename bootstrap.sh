@@ -1280,8 +1280,13 @@ if [ ! -d "$KIT_ROOT/templates" ] || [ ! -d "$KIT_ROOT/memory-templates" ]; then
   exit 1
 fi
 
+# Auto-memory path — one resolver for every kit reader and writer (#306):
+# honours autoMemoryDirectory, CLAUDE_CONFIG_DIR and CLAUDE_CODE_PROJECT_DIR_NAME
+# the way Claude Code does; with none set it is ~/.claude/projects/<sanitized>/memory.
 SANITIZED="$(echo "$REPO_ROOT" | sed 's|[/.]|-|g')"
-MEMORY_DIR="$HOME/.claude/projects/${SANITIZED}/memory"
+# shellcheck source=scripts/lib/infer.sh
+. "$KIT_ROOT/scripts/lib/infer.sh"
+MEMORY_DIR="$(infer_memory_dir "$REPO_ROOT")"
 
 WORKSPACE_DIR=""
 WORKSPACE_REPO_NAME=""

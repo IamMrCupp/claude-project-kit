@@ -42,16 +42,79 @@ find_repo_root() {
   echo "$start"
 }
 
+# Claude Code's config dir: $CLAUDE_CONFIG_DIR when set, else ~/.claude.
+# Every per-user file the kit reads or writes (projects/, settings.json,
+# scripts/) hangs off this (#306).
+claude_config_dir() {
+  if [ -n "${CLAUDE_CONFIG_DIR:-}" ]; then
+    echo "${CLAUDE_CONFIG_DIR%/}"
+  else
+    echo "$HOME/.claude"
+  fi
+}
+
+# Read one top-level string setting from the settings.json files Claude Code
+# consults, in its precedence order: the repo's .claude/settings.local.json,
+# then .claude/settings.json, then the user's settings.json. Echoes the first
+# non-empty value, or nothing. jq when present; a one-line grep otherwise.
+#   $1 = key, $2 = repo root
+read_claude_setting() {
+  local key="$1" repo="$2" f v
+  for f in "$repo/.claude/settings.local.json" "$repo/.claude/settings.json" "$(claude_config_dir)/settings.json"; do
+    [ -f "$f" ] || continue
+    if command -v jq >/dev/null 2>&1; then
+      v="$(jq -r --arg k "$key" '.[$k] // empty' "$f" 2>/dev/null || true)"
+    else
+      v="$(grep -oE "\"$key\"[[:space:]]*:[[:space:]]*\"[^\"]*\"" "$f" 2>/dev/null | head -1 | sed -E 's/.*:[[:space:]]*"([^"]*)"$/\1/')"
+    fi
+    if [ -n "$v" ]; then
+      echo "$v"
+      return 0
+    fi
+  done
+  return 0
+}
+
 # Echo the auto-memory dir for a given repo path (default: walk up from
 # $PWD to find the repo root). Does NOT check that the dir exists; callers
 # decide how to handle missing dirs.
+#
+# Resolves the way Claude Code does (#306; docs: memory.md "Storage
+# location", sessions.md "Name the project directory yourself"), so every kit
+# reader and writer lands where the runtime actually loads MEMORY.md from:
+#   1. `autoMemoryDirectory` in settings.json (repo-local, repo, then user)
+#      names the memory dir outright. Must be absolute or start with `~/`;
+#      anything else is not a valid value and is ignored.
+#   2. Otherwise $CLAUDE_CONFIG_DIR (default ~/.claude) + /projects/<key>/memory.
+#      <key> is $CLAUDE_CODE_PROJECT_DIR_NAME when CLAUDE_CONFIG_DIR is also
+#      set and the name is 1-64 of [A-Za-z0-9_-] (the runtime ignores it
+#      otherwise), else the sanitized absolute repo path.
+# With none of the three set this is byte-identical to the historical
+# ~/.claude/projects/<sanitized>/memory.
 infer_memory_dir() {
   local start="${1:-$PWD}"
   local repo
   repo="$(find_repo_root "$start")"
-  local sanitized
-  sanitized="$(sanitize_path_for_memory "$repo")"
-  echo "$HOME/.claude/projects/${sanitized}/memory"
+  local tilde='~'
+
+  local override
+  override="$(read_claude_setting autoMemoryDirectory "$repo")"
+  case "$override" in
+    "$tilde")    echo "$HOME"; return 0 ;;
+    "$tilde"/*)  echo "${HOME}/${override#"$tilde"/}" | sed 's|/$||'; return 0 ;;
+    /*)          echo "${override%/}"; return 0 ;;
+    *)           ;;   # empty, or not absolute / ~-prefixed — the runtime rejects it too
+  esac
+
+  local key=""
+  if [ -n "${CLAUDE_CONFIG_DIR:-}" ] && [ -n "${CLAUDE_CODE_PROJECT_DIR_NAME:-}" ]; then
+    case "$CLAUDE_CODE_PROJECT_DIR_NAME" in
+      *[!A-Za-z0-9_-]*) ;;
+      *) [ "${#CLAUDE_CODE_PROJECT_DIR_NAME}" -le 64 ] && key="$CLAUDE_CODE_PROJECT_DIR_NAME" ;;
+    esac
+  fi
+  [ -n "$key" ] || key="$(sanitize_path_for_memory "$repo")"
+  echo "$(claude_config_dir)/projects/${key}/memory"
 }
 
 # Echo the working-folder path for the kit-bootstrapped project rooted at
@@ -88,8 +151,9 @@ infer_working_folder() {
   # Expand leading tilde — kit tooling treats `~/...` and absolute pointers
   # interchangeably (#251). The Read tool itself doesn't expand `~/`, so the
   # expansion happens here at the inference layer.
+  local tilde='~'
   case "$match" in
-    "~"|"~/"*) match="${match/#\~/$HOME}" ;;
+    "$tilde"|"$tilde"/*) match="${HOME}${match#"$tilde"}" ;;
   esac
 
   echo "$match"
