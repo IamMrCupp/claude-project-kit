@@ -101,7 +101,7 @@ Flags:
 - `--skip-scripts` — skip installing the kit's runtime helper scripts to `~/.claude/scripts/`. The slash-command precheck depends on `kit-print-memory-pointer.sh` being installed there; skipping leaves the precheck broken until you re-run `scripts/install-scripts.sh --global` separately.
 - `--no-gitignore` — skip appending the kit-managed block to `<repo>/.gitignore`. By default bootstrap appends a marker-bracketed block covering `.claude/` (local-only Claude Code state), macOS junk (`.DS_Store`, `._*`, ...), and editor / IDE files (`.vscode/`, `.idea/`, `*.swp`, ...). Idempotent — re-runs detect the existing block and skip.
 - `--project-name NAME` — override the auto-derived project name
-- `--tracker TYPE` — issue tracker: `github`, `jira`, `linear`, `gitlab`, `shortcut`, `other`, or `none`. Skipped if omitted in non-interactive mode.
+- `--tracker TYPE` — issue tracker: `github`, `jira`, `linear`, `gitlab`, `shortcut`, `other`, or `none`. If omitted, defaults to `github` when the origin remote is on github.com, else `none`.
 - `--jira-project KEY` — JIRA project key (e.g. `INFRA`). Implies `--tracker jira` if `--tracker` isn't also passed.
 - `--linear-team KEY` — Linear team key (e.g. `ENG`). Implies `--tracker linear` if `--tracker` isn't also passed.
 - `--ci TYPE` — primary CI/automation tool: `github-actions`, `gitlab-ci`, `jenkins`, `circleci`, `atlantis`, `ansible-cli`, `other`, or `none`. Skipped if omitted in non-interactive mode.

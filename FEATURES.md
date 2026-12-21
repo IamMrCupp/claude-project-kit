@@ -149,7 +149,7 @@ For converting an existing single-repo working folder into a workspace by hand, 
 | `other` | — | Escape hatch — seeds a placeholder-rich file you fill in by hand. |
 | `none` | — | Skips tracker memory entirely. |
 
-In non-interactive mode, omitting `--tracker` is the same as `--tracker none` — bootstrap won't guess.
+Omitting `--tracker` (flag path or prompt) defaults to `github` when the repo's origin remote is on github.com and to `none` otherwise — bootstrap reads the remote, it doesn't guess. Pass `--tracker none` to opt out on a GitHub repo.
 
 `--tracker` and `--jira-project` / `--linear-team` also fill `{{TRACKER_TYPE}}` and `{{TRACKER_KEY}}` in `CONTEXT.md` (and `workspace-CONTEXT.md` in workspace mode), so the working folder's Tracker Configuration section is pre-populated alongside the auto-memory file. MCP availability + tracker link stay as prose hints for SEED-PROMPT or human fill.
 
