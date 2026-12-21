@@ -6,6 +6,19 @@ See [Upgrading an existing project](SETUP.md#upgrading-an-existing-project) for 
 
 ---
 
+## [1.9.0](https://github.com/IamMrCupp/claude-project-kit/compare/v1.8.0...v1.9.0) (2026-12-21)
+
+
+### Features
+
+* keep binding rules working now that Claude Code treats auto-memory as notes ([75990e3](https://github.com/IamMrCupp/claude-project-kit/commit/75990e3b38c480e729a919c66bcfc287d560d745))
+
+
+### Bug Fixes
+
+* **scripts:** install-hooks writes through a symlinked settings.json ([00b2a05](https://github.com/IamMrCupp/claude-project-kit/commit/00b2a05f26cb5f82a4b5c22434d1d9fa187c87e6))
+* **scripts:** sync-rules refuses a half-marked block, keys memory like bootstrap, excludes CLAUDE.local.md locally ([3170e86](https://github.com/IamMrCupp/claude-project-kit/commit/3170e86d0968bc93ec4d887771716f09af13484a))
+
 ## [1.8.0](https://github.com/IamMrCupp/claude-project-kit/compare/v1.7.1...v1.8.0) (2026-12-21)
 
 
