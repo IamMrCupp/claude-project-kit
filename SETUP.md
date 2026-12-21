@@ -420,6 +420,10 @@ Unlike the commit-format and branch-first hooks, this one is **not** a Claude Co
 
 Projects often add an autonomy memory such as "keep rolling through checklist items, don't stop to ask". Without limits, a spawned session reads it as permission to keep building whatever is nearby ([#286](https://github.com/IamMrCupp/claude-project-kit/issues/286), [#289](https://github.com/IamMrCupp/claude-project-kit/issues/289)). The kit ships `memory-templates/feedback_keep_rolling.md` as the safe shape — whose items, where it stops, how it fits issue-first and the session's scope — and `scripts/check-autonomy-scope.sh`, a **read-only** lint that flags any `feedback_*.md` in the repo's auto-memory that tells the model to keep going but never says where that stops. Installed by `install-scripts.sh`; the SessionStart hook runs every installed `check-*.sh` and reports a `Lint FLAG` line when one trips.
 
+## Optional: log-gap check
+
+`SESSION-LOG.md` is the one planning doc that cannot be rebuilt from the repo — it holds what only lived in the conversation — and it is the one that silently falls behind ([#263](https://github.com/IamMrCupp/claude-project-kit/issues/263): ten working days, four merged PRs, no entry). `scripts/check-log-gap.sh` compares the newest `## Session: YYYY-MM-DD` heading with the commits on `origin/<default>` and exits 1 when commits are dated after it, listing the count, the newest date and the merged PR numbers the log doesn't account for. Same-day commits and release automation's own commits don't count. Read-only, no fetch; the SessionStart hook runs it with the other `check-*` lints, so a stale log shows up as a `Lint FLAG` line at the next session start. Install with `install-scripts.sh --global`.
+
 ## Manual alternative
 
 If you can't run `bootstrap.sh` (no Bash available, restricted environment, or you just want to see what it does) **or** you'd rather fill the templates by hand instead of running the seed prompt, perform the same work manually.
