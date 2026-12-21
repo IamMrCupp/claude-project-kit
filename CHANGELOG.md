@@ -6,6 +6,14 @@ See [Upgrading an existing project](SETUP.md#upgrading-an-existing-project) for 
 
 ---
 
+## [1.14.1](https://github.com/IamMrCupp/claude-project-kit/compare/v1.14.0...v1.14.1) (2026-12-21)
+
+
+### Bug Fixes
+
+* **hooks:** post-merge reminder reads the PR from the invocation line and requires a recent merge ([70c554d](https://github.com/IamMrCupp/claude-project-kit/commit/70c554dbf14a31d89dff857699fb1a7b9ca15235))
+* **hooks:** post-merge reminder reads the PR from the invocation line and requires a recent merge ([2375506](https://github.com/IamMrCupp/claude-project-kit/commit/23755068af1cc42c09523330abd0c7d8a04b140e))
+
 ## [1.14.0](https://github.com/IamMrCupp/claude-project-kit/compare/v1.13.1...v1.14.0) (2026-12-21)
 
 
