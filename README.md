@@ -108,7 +108,7 @@ Net effect: prompts get more responsive and code output tightens up, because Cla
 Every project gets **two parallel sets of files**:
 
 1. **A private AI working folder** (outside the repo) — the canonical source of truth across sessions. Holds `CONTEXT.md`, `SESSION-LOG.md`, plan docs, phase checklists.
-2. **Auto-memory** at `~/.claude/projects/<sanitized-path>/memory/` — durable facts about *you* and *how you want to work*: feedback, preferences, references, project context. One file per fact, indexed by `MEMORY.md`.
+2. **Auto-memory** at `~/.claude/projects/<sanitized-path>/memory/` (or wherever `autoMemoryDirectory` / `CLAUDE_CONFIG_DIR` put it — the kit follows) — durable facts about *you* and *how you want to work*: feedback, preferences, references, project context. One file per fact, indexed by `MEMORY.md`.
 
 The working folder is project-specific knowledge ("what are we building, how far are we, what landed last week"). Auto-memory is cross-session behavior ("always use merge commits", "I prefer terse responses"). Neither is committed to the repo.
 
