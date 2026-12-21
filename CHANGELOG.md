@@ -6,6 +6,14 @@ See [Upgrading an existing project](SETUP.md#upgrading-an-existing-project) for 
 
 ---
 
+## [1.10.0](https://github.com/IamMrCupp/claude-project-kit/compare/v1.9.0...v1.10.0) (2026-12-21)
+
+
+### Features
+
+* **scripts:** sync-memory refreshes unedited kit copies and keeps MEMORY.md index lines in step ([e035a11](https://github.com/IamMrCupp/claude-project-kit/commit/e035a118e9ae3e05938904b8e75fd0b339cc6f00))
+* **scripts:** sync-memory refreshes unedited kit copies and keeps MEMORY.md index lines in step ([c369bd6](https://github.com/IamMrCupp/claude-project-kit/commit/c369bd6eed43d630fded44f267e133ffe988f532))
+
 ## [1.9.0](https://github.com/IamMrCupp/claude-project-kit/compare/v1.8.0...v1.9.0) (2026-12-21)
 
 
