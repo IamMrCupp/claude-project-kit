@@ -92,6 +92,7 @@ Every `.bats` file under `tests/` and every `.exp` under `tests/interactive/` ap
 | File | Covers |
 |---|---|
 | `block_edit_on_protected_branch.bats` | `block-edit-on-protected-branch.sh` — PreToolUse Edit/Write hook (branch-first) |
+| `kit_post_merge_writeback.bats` | `kit-post-merge-writeback.sh` — PostToolUse Bash hook: SESSION-LOG writeback reminder after a verified `gh pr merge`, silent otherwise |
 | `commit_format_hook.bats` | `block-forbidden-commit-patterns.sh` — PreToolUse Bash hook (forbidden commit patterns) |
 | `kit_session_start.bats` | `kit-session-start.sh` — SessionStart hook: capped grounding floor, zero output for non-kit repos and `resume`, lint verdict, `KIT_SESSION_FULL=1` opt-in |
 

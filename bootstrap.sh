@@ -1360,7 +1360,8 @@ if [ "$INTERACTIVE" -eq 1 ]; then
     echo "     as a hooks.SessionStart command hook (auto-grounds every session"
     echo "     in this kit's repos; <=25-line floor, KIT_SESSION_FULL=1 for the"
     echo "     full load)."
-    echo "  4. Register the commit-format and branch-first PreToolUse hooks and"
+    echo "  4. Register the commit-format and branch-first PreToolUse hooks, the"
+    echo "     post-merge SESSION-LOG reminder (PostToolUse on gh pr merge), and"
     echo "     hide Claude Code's own commit / PR attribution (install-hooks.sh;"
     echo "     attribution keys you already set are kept)."
     read -r -p "[y/N]: " INPUT
@@ -1527,6 +1528,7 @@ if [ "$DRY_RUN" -eq 1 ]; then
     echo "  + permissions.allow ← \"Bash($(precheck_script_absolute_path))\""
     echo "  + hooks.SessionStart ← command hook \"$(session_start_hook_absolute_path)\""
     echo "  + hooks.PreToolUse ← block-forbidden-commit-patterns.sh, block-edit-on-protected-branch.sh (install-hooks.sh)"
+    echo "  + hooks.PostToolUse ← kit-post-merge-writeback.sh (SESSION-LOG reminder after gh pr merge)"
     echo "  + attribution.commit / .pr ← \"\", attribution.sessionUrl ← false (unset keys only)"
     echo "  (idempotent — skipped if entries already present; backed up before write)"
     echo
