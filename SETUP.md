@@ -292,6 +292,8 @@ The kit's "branch first, never start work on main" rule (`feedback_no_work_on_ma
 
 **The structural fix is the sibling of the commit-format hook above.** `scripts/block-edit-on-protected-branch.sh` runs as a `PreToolUse` hook for `Edit` / `Write` / `MultiEdit` / `NotebookEdit` and denies any edit to a file inside a git work-tree when the current branch matches the protected list (default: `main`, `master`). Files outside any git repo — your private working folder at `~/Documents/Claude/Projects/<repo>/...` — are always allowed.
 
+The same hook also catches the adjacent failure ([#257](https://github.com/IamMrCupp/claude-project-kit/issues/257)): a session that keeps editing on a **stale feature branch whose PR already merged**. When `HEAD` is already on `origin/<default>` and either a merge commit there has it as a merged-in parent or the branch's upstream is gone, edits are denied with the `git checkout main && git pull --ff-only && git checkout -b <type>/<slug>` recipe. A fresh branch just cut from `main` is never blocked. `KIT_DEFAULT_BRANCH` picks the branch to compare against (default: `origin/HEAD`, else `main`); `KIT_ALLOW_STALE_BRANCH_EDITS=1` allows a deliberate follow-up on a merged branch. The hook never waits on the network: it refreshes `origin/<default>` with a background fetch at most once a minute (`KIT_STALE_FETCH=0` to disable).
+
 **The easy path:** `install-hooks.sh --global` (or `bootstrap.sh --trust-kit-paths`) wires this hook together with the commit-format hook above. By hand:
 
 
@@ -457,7 +459,9 @@ The `.claude/` directory holds starter agents and slash commands that match the 
 The helper is idempotent and never overwrites existing files. To scope to one repo instead, use `--project <repo-path>`. See [`templates/.claude/README.md`](templates/.claude/README.md) for the full list (four agents + eleven slash commands), the kit-coupling caveat (most commands assume a kit working folder), and manual-copy alternatives.
 
 ### Seed auto-memory
-The harness expects memory at `~/.claude/projects/<sanitized-path>/memory/`. Sanitization rule: absolute repo path with `/` replaced by `-`, prefixed with `-`. Example: `/Users/you/Code/acme/foo` → `-Users-you-Code-acme-foo`.
+The harness expects memory at `~/.claude/projects/<sanitized-path>/memory/`. Sanitization rule: absolute repo path with `/` and `.` replaced by `-`, prefixed with `-`. Example: `/Users/you/Code/acme/foo` → `-Users-you-Code-acme-foo`.
+
+If you've moved it, the kit follows ([#306](https://github.com/IamMrCupp/claude-project-kit/issues/306)): every helper resolves the directory through one function (`lib/infer.sh::infer_memory_dir`) that honours `autoMemoryDirectory` in `settings.json` (repo-local, then repo, then user — absolute or `~/` paths), `CLAUDE_CONFIG_DIR` (the whole `~/.claude` tree), and `CLAUDE_CODE_PROJECT_DIR_NAME` (the per-project key, which Claude Code only applies alongside `CLAUDE_CONFIG_DIR`). Run `~/.claude/scripts/kit-print-memory-pointer.sh` to see the resolved path; substitute it for `<sanitized-path>` below. With none of the three set, the path is exactly the one above.
 
 ```bash
 PROJECT_MEMORY=~/.claude/projects/<sanitized-path>/memory

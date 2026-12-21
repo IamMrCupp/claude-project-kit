@@ -78,6 +78,7 @@ Every `.bats` file under `tests/` and every `.exp` under `tests/interactive/` ap
 | `check_convention_drift.bats` | `check-convention-drift.sh` — `CONTEXT.md` vs auto-memory convention drift |
 | `convert_to_shared.bats` | `convert-to-shared.sh` — migrate a per-repo working folder out of a workspace |
 | `infer_working_folder.bats` | `lib/infer.sh::infer_working_folder` — read the auto-memory pointer |
+| `memory_dir_overrides.bats` | `lib/infer.sh::infer_memory_dir` — `autoMemoryDirectory`, `CLAUDE_CONFIG_DIR`, `CLAUDE_CODE_PROJECT_DIR_NAME` resolve like Claude Code; bootstrap and the pointer script agree |
 | `install_commands.bats` | `install-commands.sh` — install slash commands + agents, `--force-update` |
 | `install_hooks.bats` | `install-hooks.sh` + `--trust-kit-paths` — wire the PreToolUse enforcement hooks and clear attribution in `settings.json` |
 | `install_scripts.bats` | `install-scripts.sh` — install runtime helper scripts under `~/.claude/scripts/` |
@@ -94,7 +95,7 @@ Every `.bats` file under `tests/` and every `.exp` under `tests/interactive/` ap
 
 | File | Covers |
 |---|---|
-| `block_edit_on_protected_branch.bats` | `block-edit-on-protected-branch.sh` — PreToolUse Edit/Write hook (branch-first) |
+| `block_edit_on_protected_branch.bats` | `block-edit-on-protected-branch.sh` — PreToolUse Edit/Write hook (branch-first, plus the stale post-merge branch check) |
 | `kit_post_merge_writeback.bats` | `kit-post-merge-writeback.sh` — PostToolUse Bash hook: SESSION-LOG writeback reminder after a verified `gh pr merge`, silent otherwise |
 | `commit_format_hook.bats` | `block-forbidden-commit-patterns.sh` — PreToolUse Bash hook (forbidden commit patterns) |
 | `kit_session_start.bats` | `kit-session-start.sh` — SessionStart hook: capped grounding floor, zero output for non-kit repos and `resume`, lint verdict, `KIT_SESSION_FULL=1` opt-in |

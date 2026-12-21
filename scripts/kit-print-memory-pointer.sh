@@ -36,6 +36,19 @@ else
   REPO_ROOT="$PWD"
 fi
 
+# Resolve the memory dir the way Claude Code does — autoMemoryDirectory,
+# CLAUDE_CONFIG_DIR, CLAUDE_CODE_PROJECT_DIR_NAME (#306) — through the shared
+# lib when it is installed alongside (install-scripts.sh puts lib/infer.sh
+# next to this file). Without the lib, the historical derivation, which is
+# what the lib produces when none of the overrides are set.
+SELF_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+if [ -f "$SELF_DIR/lib/infer.sh" ]; then
+  # shellcheck source=lib/infer.sh
+  . "$SELF_DIR/lib/infer.sh"
+  echo "$(infer_memory_dir "$REPO_ROOT")/reference_ai_working_folder.md"
+  exit 0
+fi
+
 SANITIZED=$(echo "$REPO_ROOT" | sed 's|[/.]|-|g')
 
 echo "$HOME/.claude/projects/$SANITIZED/memory/reference_ai_working_folder.md"

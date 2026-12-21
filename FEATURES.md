@@ -213,7 +213,7 @@ bootstrap.sh ~/Documents/Claude/Projects/foo --ci atlantis
 
 ## Auto-memory seeding
 
-Bootstrap copies `memory-templates/` into the harness-expected path (`~/.claude/projects/<sanitized-path>/memory/`) and substitutes placeholders from the current repo:
+Bootstrap copies `memory-templates/` into the harness-expected path (`~/.claude/projects/<sanitized-path>/memory/` by default; `autoMemoryDirectory`, `CLAUDE_CONFIG_DIR` and `CLAUDE_CODE_PROJECT_DIR_NAME` are honoured the way Claude Code applies them — #306) and substitutes placeholders from the current repo:
 
 - `{{PROJECT_NAME}}` — derived or `--project-name`
 - `{{WORKING_FOLDER}}` — the path you provided

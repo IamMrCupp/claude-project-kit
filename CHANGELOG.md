@@ -6,6 +6,21 @@ See [Upgrading an existing project](SETUP.md#upgrading-an-existing-project) for 
 
 ---
 
+## [1.13.1](https://github.com/IamMrCupp/claude-project-kit/compare/v1.13.0...v1.13.1) (2026-12-21)
+
+
+### Bug Fixes
+
+* **scripts:** infer_memory_dir honours autoMemoryDirectory, CLAUDE_CONFIG_DIR and CLAUDE_CODE_PROJECT_DIR_NAME ([7008203](https://github.com/IamMrCupp/claude-project-kit/commit/7008203532b291397d113b297ab48be44a3a089e))
+* **scripts:** infer_memory_dir honours autoMemoryDirectory, CLAUDE_CONFIG_DIR and CLAUDE_CODE_PROJECT_DIR_NAME ([417a2dd](https://github.com/IamMrCupp/claude-project-kit/commit/417a2dd55ada8e6fe5cdd5a4de6771868a71485e))
+
+## [1.13.0](https://github.com/IamMrCupp/claude-project-kit/compare/v1.12.0...v1.13.0) (2026-12-21)
+
+
+### Features
+
+* **hooks:** branch-first hook also blocks edits on a stale post-merge branch ([e373620](https://github.com/IamMrCupp/claude-project-kit/commit/e3736204278e7cf1ce4ea18f22093006e247bb42))
+
 ## [1.12.0](https://github.com/IamMrCupp/claude-project-kit/compare/v1.11.0...v1.12.0) (2026-12-21)
 
 
