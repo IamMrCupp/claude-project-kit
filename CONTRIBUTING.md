@@ -78,6 +78,15 @@ git commit -s -m "feat(trackers): add asana variant"
 
 The full mapping is in [release-please-config.json](release-please-config.json).
 
+### How a release ships
+
+Every push to `main` makes `release-please` open or update a release PR (`chore(main): release X.Y.Z`) with the version bump and CHANGELOG. **That PR merges itself** — don't merge it by hand, and don't tag by hand:
+
+- With the `RELEASE_PLEASE_PAT` repo secret set (same name as the bench repos), the release PR runs CI and [`release-pr-automerge.yml`](.github/workflows/release-pr-automerge.yml) merges it once every check passes. The PAT-authored merge re-runs `release-please`, which cuts the tag and the GitHub Release.
+- Without the secret, GitHub runs no workflows on a PR opened with the built-in token, so [`release-please.yml`](.github/workflows/release-please.yml) merges the release PR itself right after opening it and dispatches a follow-up run to cut the tag.
+
+Either way, a merged `feat:` / `fix:` / `docs:` PR becomes a release within minutes. To hold changes back from a release, use `chore:`.
+
 ### Why `docs:` triggers a release
 
 Out of the box, `release-please` does NOT bump on `docs:` commits. We've intentionally set `docs:` to `"hidden": false` in `release-please-config.json` so documentation that ships to users gets a CHANGELOG entry and a release tag. The kit IS its docs — there's no other artifact to ship.
