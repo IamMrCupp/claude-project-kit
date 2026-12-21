@@ -511,7 +511,7 @@ If you'd rather run the steps manually (or want to understand exactly what the o
    ```bash
    <kit-dir>/scripts/sync-memory.sh ~/.claude/projects/<sanitized-path>/memory
    ```
-   Pass `--dry-run` first to preview. The helper skips `MEMORY.md`, `project_current.md`, and `user_role.md` (user-curated) and prints suggested `MEMORY.md` index lines for the new entries — paste the ones you want into your `MEMORY.md` by hand. To copy a single template by hand instead:
+   Pass `--dry-run` first to preview. The helper copies missing templates, **refreshes a copy that is byte-for-byte an older kit version** (nobody edited it, so it takes the current one), and leaves any copy that matches no kit version alone ("outdated" — yours to merge by hand). It also keeps `MEMORY.md` in step for kit-authored lines only: adds the kit's index line for a template that has none and replaces a line that still reads as an older kit line; lines you wrote or edited are never touched. `--no-refresh` / `--no-index` turn those off. `project_current.md` and `user_role.md` are never synced. To copy a single template by hand instead:
    ```bash
    cp <kit-dir>/memory-templates/<NEW_FILE>.md ~/.claude/projects/<sanitized-path>/memory/
    ```
