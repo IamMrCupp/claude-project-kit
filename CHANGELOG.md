@@ -6,6 +6,13 @@ See [Upgrading an existing project](SETUP.md#upgrading-an-existing-project) for 
 
 ---
 
+## [1.10.1](https://github.com/IamMrCupp/claude-project-kit/compare/v1.10.0...v1.10.1) (2026-12-21)
+
+
+### Bug Fixes
+
+* **bootstrap:** tracker default comes from the origin remote on both prompt and flag paths ([791d8c5](https://github.com/IamMrCupp/claude-project-kit/commit/791d8c5fa5468f79dd7295010f4d7242e582867c))
+
 ## [1.10.0](https://github.com/IamMrCupp/claude-project-kit/compare/v1.9.0...v1.10.0) (2026-12-21)
 
 
