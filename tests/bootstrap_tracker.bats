@@ -73,8 +73,8 @@ teardown() { bootstrap_teardown; }
   [ ! -f "$(memory_dir)/reference_issue_tracker.md" ]
 }
 
-@test "no --tracker flag does not seed reference_issue_tracker.md" {
-  run "$BOOTSTRAP" "$TEST_WF"
+@test "--tracker none does not seed reference_issue_tracker.md (github.com origin)" {
+  run "$BOOTSTRAP" --tracker none "$TEST_WF"
   [ "$status" -eq 0 ]
   [ ! -f "$(memory_dir)/reference_issue_tracker.md" ]
 }
@@ -86,7 +86,7 @@ teardown() { bootstrap_teardown; }
 }
 
 @test "tracker not seeded — no MEMORY.md index line for it" {
-  run "$BOOTSTRAP" "$TEST_WF"
+  run "$BOOTSTRAP" --tracker none "$TEST_WF"
   [ "$status" -eq 0 ]
   ! grep -q "reference_issue_tracker.md" "$(memory_dir)/MEMORY.md"
 }
@@ -116,11 +116,34 @@ teardown() { bootstrap_teardown; }
   grep -q 'not applicable for github tracker' "$TEST_WF/CONTEXT.md"
 }
 
-@test "no --tracker flag substitutes tracker type as none" {
+@test "no --tracker flag with a github.com origin defaults to github (#255)" {
+  run "$BOOTSTRAP" "$TEST_WF"
+  [ "$status" -eq 0 ]
+  grep -q '^- \*\*Tracker type:\*\* github$' "$TEST_WF/CONTEXT.md"
+  [ -f "$(memory_dir)/reference_issue_tracker.md" ]
+  grep -q '^- Tracker: github$' "$TEST_WF/SESSION-LOG.md"
+}
+
+@test "no --tracker flag with a non-GitHub origin defaults to none" {
+  git -C "$TEST_REPO" remote set-url origin "https://gitlab.com/example/test-repo.git"
   run "$BOOTSTRAP" "$TEST_WF"
   [ "$status" -eq 0 ]
   grep -q '^- \*\*Tracker type:\*\* none$' "$TEST_WF/CONTEXT.md"
   grep -q 'no tracker configured' "$TEST_WF/CONTEXT.md"
+  [ ! -e "$(memory_dir)/reference_issue_tracker.md" ]
+}
+
+@test "no --tracker flag with no origin remote defaults to none" {
+  setup_repo_without_remote
+  run "$BOOTSTRAP" "$TEST_WF"
+  [ "$status" -eq 0 ]
+  grep -q '^- \*\*Tracker type:\*\* none$' "$TEST_WF/CONTEXT.md"
+}
+
+@test "--tracker none on a github.com origin opts out of the default" {
+  run "$BOOTSTRAP" --tracker none "$TEST_WF"
+  [ "$status" -eq 0 ]
+  grep -q '^- \*\*Tracker type:\*\* none$' "$TEST_WF/CONTEXT.md"
 }
 
 @test "tracker substitution does not touch non-CONTEXT working-folder files" {

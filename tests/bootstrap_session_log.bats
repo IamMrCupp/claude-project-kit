@@ -45,7 +45,8 @@ teardown() { bootstrap_teardown; }
   grep -q '^- CI: github-actions$' "$TEST_WF/SESSION-LOG.md"
 }
 
-@test "Bootstrap entry records 'none' tracker and CI when not set" {
+@test "Bootstrap entry records 'none' tracker and CI when not set (no GitHub remote)" {
+  setup_repo_without_remote
   run "$BOOTSTRAP" "$TEST_WF" --skip-memory
   [ "$status" -eq 0 ]
   grep -q '^- Tracker: (none)$' "$TEST_WF/SESSION-LOG.md"

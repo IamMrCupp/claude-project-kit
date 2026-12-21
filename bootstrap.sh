@@ -111,8 +111,10 @@ Options:
   --tracker TYPE     Issue tracker type: github, jira, linear, gitlab,
                      shortcut, other, or none. Seeds a tracker-specific
                      reference_issue_tracker.md into the project's
-                     auto-memory. If omitted in non-interactive mode,
-                     tracker setup is skipped entirely.
+                     auto-memory. If omitted, defaults to github when
+                     the repo's origin remote is on github.com, else
+                     none (tracker setup skipped). Same default in the
+                     interactive prompt.
   --jira-project KEY Set the JIRA project key (e.g. INFRA). Implies
                      --tracker jira if --tracker isn't also passed.
   --linear-team KEY  Set the Linear team key (e.g. ENG). Implies
@@ -1100,7 +1102,7 @@ while [ $# -gt 0 ]; do
       ;;
     --tracker)
       if [ $# -lt 2 ]; then
-        echo "error: --tracker requires a value (github|jira|other|none)" >&2
+        echo "error: --tracker requires a value (github|jira|linear|gitlab|shortcut|other|none)" >&2
         usage >&2
         exit 2
       fi
@@ -1206,6 +1208,17 @@ fi
 
 REPO_ROOT="$(pwd)"
 
+# Tracker default when --tracker is omitted (both prompt and flag paths):
+# github when the repo's origin remote is on github.com, else none. Reads a
+# fact about the repo rather than guessing (#255).
+DEFAULT_TRACKER="none"
+if _origin_url="$(git -C "$REPO_ROOT" remote get-url origin 2>/dev/null)"; then
+  case "$_origin_url" in
+    *github.com[:/]*) DEFAULT_TRACKER="github" ;;
+  esac
+fi
+unset _origin_url
+
 if [ "$WORKSPACE_MODE" -eq 0 ] && detect_terraform "$REPO_ROOT"; then
   if [ "$INTERACTIVE" -eq 1 ]; then
     echo
@@ -1294,9 +1307,9 @@ if [ "$INTERACTIVE" -eq 1 ]; then
   esac
 
   if [ "$SKIP_MEMORY" -eq 0 ] && [ -z "$TRACKER" ]; then
-    read -r -p "Issue tracker? [github/jira/linear/gitlab/shortcut/other/none, default github]: " INPUT
+    read -r -p "Issue tracker? [github/jira/linear/gitlab/shortcut/other/none, default $DEFAULT_TRACKER]: " INPUT
     TRACKER="$(printf '%s' "$INPUT" | tr '[:upper:]' '[:lower:]')"
-    TRACKER="${TRACKER:-github}"
+    TRACKER="${TRACKER:-$DEFAULT_TRACKER}"
     case "$TRACKER" in
       github|jira|linear|gitlab|shortcut|other|none) ;;
       *) echo "error: invalid tracker: $TRACKER" >&2; exit 2 ;;
@@ -1364,7 +1377,9 @@ if REMOTE_URL="$(git -C "$REPO_ROOT" remote get-url origin 2>/dev/null)"; then
     | sed -E 's|^https?://[^/]+/||; s|^git@[^:]+:||; s|\.git$||')"
 fi
 
-TRACKER_TYPE_VALUE="${TRACKER:-none}"
+# Flag path with no --tracker: same default as the prompt would have offered.
+TRACKER="${TRACKER:-$DEFAULT_TRACKER}"
+TRACKER_TYPE_VALUE="$TRACKER"
 TRACKER_KEY_VALUE="$(tracker_key_value "$TRACKER" "$JIRA_PROJECT_KEY" "$LINEAR_TEAM_KEY")"
 
 if [ "$WORKSPACE_MODE" -eq 1 ]; then
