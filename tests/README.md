@@ -76,12 +76,14 @@ Every `.bats` file under `tests/` and every `.exp` under `tests/interactive/` ap
 | `convert_to_shared.bats` | `convert-to-shared.sh` — migrate a per-repo working folder out of a workspace |
 | `infer_working_folder.bats` | `lib/infer.sh::infer_working_folder` — read the auto-memory pointer |
 | `install_commands.bats` | `install-commands.sh` — install slash commands + agents, `--force-update` |
+| `install_hooks.bats` | `install-hooks.sh` + `--trust-kit-paths` — wire the PreToolUse enforcement hooks and clear attribution in `settings.json` |
 | `install_scripts.bats` | `install-scripts.sh` — install runtime helper scripts under `~/.claude/scripts/` |
 | `print_memory_pointer.bats` | `kit-print-memory-pointer.sh` — absolute path of the auto-memory pointer file |
 | `pull_ticket.bats` | `pull-ticket.sh` — pull a tracker ticket into a per-ticket scratchpad |
 | `rename_workspace.bats` | `rename-workspace.sh` — rename a workspace folder and fix up its pointers |
 | `sanitize_dotted_paths.bats` | auto-memory path sanitization replaces both `/` and `.` |
 | `sync_memory.bats` | `sync-memory.sh` — copy missing memory templates, report drift, never overwrite |
+| `sync_rules.bats` | `sync-rules.sh` + bootstrap wiring — mirror `feedback_*` rules into the `CLAUDE.local.md` managed block |
 | `sync_templates.bats` | `sync-templates.sh` — copy missing working-folder / workspace templates |
 | `upgrade.bats` | `upgrade.sh` — the one-command upgrade orchestrator |
 

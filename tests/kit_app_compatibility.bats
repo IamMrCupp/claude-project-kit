@@ -76,3 +76,13 @@ TEMPLATES="$KIT_ROOT/memory-templates"
   grep -q 'docs/kit-vs-app-compatibility.md' "$KIT_ROOT/README.md"
   grep -q 'docs/kit-vs-app-compatibility.md' "$KIT_ROOT/FEATURES.md"
 }
+
+@test "the table records Claude Code 2.1.348's advisory auto-memory and where binding rules now live (#300)" {
+  grep -q '2\.1\.348' "$DOC"
+  grep -q 'sync-rules.sh' "$DOC"
+  grep -q 'install-hooks.sh' "$DOC"
+  grep -q 'Claude Code CHANGELOG' "$DOC"
+  # The old claim that a memory-only session sees each decision must not return.
+  run grep -q 'a session that loads only the memory still sees it' "$DOC"
+  [ "$status" -ne 0 ]
+}

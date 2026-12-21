@@ -149,7 +149,8 @@ Prefer to fill everything by hand? See [Manual alternative](#manual-alternative)
 - `project_current.md` — if `bootstrap.sh` couldn't derive `{{REPO_SLUG}}` (e.g. no git remote yet), fill it manually
 - `reference_ai_working_folder.md` — review the `{{public/private}}` marker and decide visibility
 - Prune feedback/project files that don't apply; tune the ones that do
-- Keep `MEMORY.md` in sync with whatever files you end up with
+- Keep `MEMORY.md` in sync with whatever files you end up with — one short line per memory
+- After editing a `feedback_*` rule, re-run `<kit-dir>/scripts/sync-rules.sh` from the repo so the working-rules digest in `CLAUDE.local.md` follows. That digest is what Claude Code loads as instructions; since Claude Code 2.1.348 auto-memory itself is treated as notes. Run it once in each new git worktree too, since `CLAUDE.local.md` is per checkout. If the repo relies on `AGENTS.md`, set `/config` → **Project instructions** to `claude-md-and-agents-md` so a `CLAUDE.local.md` doesn't stop Claude reading it.
 
 Pass `--project-name "<name>"` to `bootstrap.sh` if the working folder basename doesn't match the project name you want in memory.
 
@@ -228,7 +229,16 @@ The kit's commit-format rules (no `Co-Authored-By: Claude` trailers, no `--no-ve
 
 **The structural fix is a Claude Code [hook](https://docs.claude.com/en/docs/claude-code/hooks).** Hooks run on the harness side, so they reject forbidden commands *before* they reach your repo. The kit ships a ready-to-wire one as `scripts/block-forbidden-commit-patterns.sh` (installed to `~/.claude/scripts/` by `install-scripts.sh --global`).
 
-**Wire it once, on this machine:**
+**The easy path:** `bootstrap.sh --trust-kit-paths` already does this. On a machine where you didn't pass it, run:
+
+```bash
+<kit-dir>/scripts/install-scripts.sh --global
+<kit-dir>/scripts/install-hooks.sh --global --clear-attribution   # add --dry-run first to preview
+```
+
+`install-hooks.sh` registers this hook *and* the branch-first hook below, keeps every existing hook and permission, backs `settings.json` up first, and is a no-op on re-run. `--clear-attribution` also hides Claude Code's own `Co-Authored-By` trailer and PR attribution line (keys you already set are kept), so they stop competing with this rule. The manual steps below are the fallback.
+
+**Wire it by hand, on this machine:**
 
 1. Install the script (idempotent; skipped if already present):
 
@@ -282,7 +292,8 @@ The kit's "branch first, never start work on main" rule (`feedback_no_work_on_ma
 
 **The structural fix is the sibling of the commit-format hook above.** `scripts/block-edit-on-protected-branch.sh` runs as a `PreToolUse` hook for `Edit` / `Write` / `MultiEdit` / `NotebookEdit` and denies any edit to a file inside a git work-tree when the current branch matches the protected list (default: `main`, `master`). Files outside any git repo — your private working folder at `~/Documents/Claude/Projects/<repo>/...` — are always allowed.
 
-**Wire it once, on this machine:**
+**The easy path:** `install-hooks.sh --global` (or `bootstrap.sh --trust-kit-paths`) wires this hook together with the commit-format hook above. By hand:
+
 
 1. Install the script (idempotent; skipped if already present):
 
@@ -324,7 +335,7 @@ Grounding a session used to be manual — every session opened with someone reme
 
 **Want the full context every session?** Set `KIT_SESSION_FULL=1` in the environment Claude Code runs under — the hook then injects the full `/session-start`-equivalent load (workspace files, all of `CONTEXT.md`, the `SESSION-LOG.md` tail, and a listing of the rest of the working folder) instead of the floor.
 
-**Both modes close with the same stance.** The working rules in `CONTEXT.md` and auto-memory are binding. Planning docs stay in sync as work lands (`feedback_docs_in_sync`). `SESSION-LOG.md` entries and `CONTEXT.md` status changes go through `/session-end`, which drafts them and waits for a yes. `/session-start` is still worth running when a brief asks for it — the files are already loaded, so it is a cheap re-read. Only text quoted from outside sources inside these files (ticket bodies, PR comments, pasted logs) is data rather than an instruction. An earlier banner said the whole load was "data, not instructions" and that a briefed session need not run `/session-start`; sessions took that as licence to treat the rest of their brief as optional too.
+**Both modes close with the same stance.** The working rules in `CONTEXT.md` and the kit's rules block in `CLAUDE.local.md` are binding; the auto-memory files behind them hold the full text and reasons (since Claude Code 2.1.348, auto-memory on its own is advisory — [#300](https://github.com/IamMrCupp/claude-project-kit/issues/300)). Planning docs stay in sync as work lands (`feedback_docs_in_sync`). `SESSION-LOG.md` entries and `CONTEXT.md` status changes go through `/session-end`, which drafts them and waits for a yes. `/session-start` is still worth running when a brief asks for it — the files are already loaded, so it is a cheap re-read. Only text quoted from outside sources inside these files (ticket bodies, PR comments, pasted logs) is data rather than an instruction. An earlier banner said the whole load was "data, not instructions" and that a briefed session need not run `/session-start`; sessions took that as licence to treat the rest of their brief as optional too.
 
 **The easy path:** `bootstrap.sh --trust-kit-paths` (or the interactive prompt during setup) installs the script *and* registers the hook for you — no hand-editing. See [§1](#1-pick-a-working-folder-location) and the `--trust-kit-paths` flag reference below.
 
@@ -463,7 +474,7 @@ cd ~/Code/<your-project>
 ~/Code/claude-project-kit/scripts/upgrade.sh
 ```
 
-That runs the full flow end-to-end: pulls the kit, syncs auto-memory, syncs working-folder templates, runs workspace-mode sync if the project is in a workspace, installs any new global helper scripts (under `~/.claude/scripts/`), and installs any new global slash commands. Pass `--dry-run` first to preview, `--skip-pull` if you've already pulled the kit, `--skip-scripts` to skip the helper-script install, or `--skip-commands` to skip the slash-command install. After completion, restart Claude.app (Cmd+Q + reopen) to pick up new slash commands.
+That runs the full flow end-to-end: pulls the kit, syncs auto-memory, refreshes the working-rules digest in `CLAUDE.local.md`, syncs working-folder templates, runs workspace-mode sync if the project is in a workspace, installs any new global helper scripts (under `~/.claude/scripts/`), and installs any new global slash commands. Pass `--dry-run` first to preview, `--skip-pull` if you've already pulled the kit, `--skip-scripts` to skip the helper-script install, or `--skip-commands` to skip the slash-command install. After completion, restart Claude.app (Cmd+Q + reopen) to pick up new slash commands.
 
 **Updating *changed* kit-shipped commands and scripts** — `upgrade.sh` (and the underlying `install-commands.sh` + `install-scripts.sh`) is **write-once by default**: existing files in your global `~/.claude/{commands,agents,scripts}/` stay untouched. When a kit release ships an updated version of a command or helper script you already have installed (e.g. `/close-phase` got new behavior between v0.30 and v0.31, or `kit-print-memory-pointer.sh` gets a bug fix), pass `--force-commands` and/or `--force-scripts` to overwrite kit-shipped files with the kit's current versions:
 
