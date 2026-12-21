@@ -292,6 +292,8 @@ The kit's "branch first, never start work on main" rule (`feedback_no_work_on_ma
 
 **The structural fix is the sibling of the commit-format hook above.** `scripts/block-edit-on-protected-branch.sh` runs as a `PreToolUse` hook for `Edit` / `Write` / `MultiEdit` / `NotebookEdit` and denies any edit to a file inside a git work-tree when the current branch matches the protected list (default: `main`, `master`). Files outside any git repo — your private working folder at `~/Documents/Claude/Projects/<repo>/...` — are always allowed.
 
+The same hook also catches the adjacent failure ([#257](https://github.com/IamMrCupp/claude-project-kit/issues/257)): a session that keeps editing on a **stale feature branch whose PR already merged**. When `HEAD` is already on `origin/<default>` and either a merge commit there has it as a merged-in parent or the branch's upstream is gone, edits are denied with the `git checkout main && git pull --ff-only && git checkout -b <type>/<slug>` recipe. A fresh branch just cut from `main` is never blocked. `KIT_DEFAULT_BRANCH` picks the branch to compare against (default: `origin/HEAD`, else `main`); `KIT_ALLOW_STALE_BRANCH_EDITS=1` allows a deliberate follow-up on a merged branch. The hook never waits on the network: it refreshes `origin/<default>` with a background fetch at most once a minute (`KIT_STALE_FETCH=0` to disable).
+
 **The easy path:** `install-hooks.sh --global` (or `bootstrap.sh --trust-kit-paths`) wires this hook together with the commit-format hook above. By hand:
 
 

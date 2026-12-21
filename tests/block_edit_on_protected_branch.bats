@@ -11,6 +11,9 @@
 #   - KIT_PROTECTED_BRANCHES env override (custom list, empty list)
 #   - New-file path (Write creating a file under a not-yet-existing subdir)
 #   - Deny message names branch, repo, override env var
+#   - Stale post-merge branch (#257): HEAD already merged into origin/<default>
+#     blocks; in-progress branches, fresh branches off main, and the
+#     KIT_ALLOW_STALE_BRANCH_EDITS override pass
 
 load 'helpers'
 
@@ -19,6 +22,8 @@ HOOK="$KIT_ROOT/scripts/block-edit-on-protected-branch.sh"
 setup() {
   # Minimal sandbox — just need a writeable TEST_TMP for git repo fixtures.
   TEST_TMP="$(mktemp -d)"
+  export KIT_STALE_FETCH=0   # never touch the network from tests
+  unset KIT_ALLOW_STALE_BRANCH_EDITS KIT_DEFAULT_BRANCH
 }
 
 teardown() {
@@ -189,4 +194,115 @@ stage_git_repo() {
   [[ "$reason" == *"feedback_no_work_on_main"* ]]
   [[ "$reason" == *"git checkout -b"* ]]
   [[ "$reason" == *"KIT_PROTECTED_BRANCHES"* ]]
+}
+
+# --- Stale post-merge branch (#257) ---
+
+gitc() { git -C "$REPO" -c user.email=t@t -c user.name=t "$@"; }
+
+# Repo with a bare origin, main pushed, origin/HEAD set. Sets REPO.
+stage_repo_with_origin() {
+  local default="${1:-main}"
+  stage_git_repo "$default"
+  git init -q --bare "$TEST_TMP/origin.git"
+  gitc remote add origin "$TEST_TMP/origin.git"
+  gitc push -q -u origin "$default"
+  gitc remote set-head origin "$default" >/dev/null 2>&1 || true
+}
+
+# Feature branch with one commit, merged into <default> with a merge commit
+# (the kit's PR strategy), main pushed, remote branch deleted, branch checked out.
+stage_merged_branch() {
+  local default="${1:-main}" branch="${2:-feat/done}"
+  gitc checkout -q -b "$branch"
+  echo "feature" > "$REPO/feature.md"
+  gitc add feature.md && gitc commit -q -m "feat: done"
+  gitc push -q -u origin "$branch"
+  gitc checkout -q "$default"
+  gitc merge -q --no-ff -m "Merge pull request #1 from example/$branch" "$branch"
+  gitc push -q origin "$default"
+  gitc push -q origin --delete "$branch"
+  gitc fetch -q -p origin
+  gitc checkout -q "$branch"
+}
+
+@test "stale: blocks Edit on a branch already merged into origin/main (merge commit)" {
+  stage_repo_with_origin main
+  stage_merged_branch main feat/done
+  [ "$(decision Edit "$REPO/tracked.md")" = "deny" ]
+  msg="$(hook_decision Edit "$REPO/tracked.md" | jq -r '.hookSpecificOutput.permissionDecisionReason')"
+  [[ "$msg" == *"feat/done"* ]]
+  [[ "$msg" == *"stale post-merge branch"* ]]
+  [[ "$msg" == *"origin/main"* ]]
+  [[ "$msg" == *"KIT_ALLOW_STALE_BRANCH_EDITS"* ]]
+}
+
+@test "stale: blocks when the merge is on origin/main but the remote branch still exists" {
+  stage_repo_with_origin main
+  gitc checkout -q -b feat/kept
+  echo x > "$REPO/x.md"; gitc add x.md; gitc commit -q -m "feat: x"
+  gitc push -q -u origin feat/kept
+  gitc checkout -q main
+  gitc merge -q --no-ff -m "Merge pull request #2 from example/feat/kept" feat/kept
+  gitc push -q origin main
+  gitc checkout -q feat/kept
+  [ "$(decision Edit "$REPO/tracked.md")" = "deny" ]
+}
+
+@test "stale: allows a branch with commits not yet on origin/main (in-progress work)" {
+  stage_repo_with_origin main
+  gitc checkout -q -b feat/wip
+  echo wip > "$REPO/wip.md"; gitc add wip.md; gitc commit -q -m "wip"
+  [ -z "$(decision Edit "$REPO/tracked.md")" ]
+}
+
+@test "stale: allows a fresh branch just cut from main (HEAD == origin/main)" {
+  stage_repo_with_origin main
+  gitc checkout -q -b feat/fresh
+  [ -z "$(decision Edit "$REPO/tracked.md")" ]
+}
+
+@test "stale: allows a fresh branch cut from an older main (HEAD behind origin/main on the first-parent line)" {
+  stage_repo_with_origin main
+  gitc checkout -q -b feat/behind
+  gitc checkout -q main
+  gitc commit -q --allow-empty -m "chore: main moved on"
+  gitc push -q origin main
+  gitc checkout -q feat/behind
+  [ -z "$(decision Edit "$REPO/tracked.md")" ]
+}
+
+@test "stale: allows a detached HEAD parked on a merged commit" {
+  stage_repo_with_origin main
+  stage_merged_branch main feat/done
+  gitc checkout -q --detach
+  [ -z "$(decision Edit "$REPO/tracked.md")" ]
+}
+
+@test "stale: allows when there is no origin remote at all" {
+  stage_git_repo main
+  gitc checkout -q -b feat/local
+  [ -z "$(decision Edit "$REPO/tracked.md")" ]
+}
+
+@test "stale: KIT_ALLOW_STALE_BRANCH_EDITS=1 allows a deliberate follow-up on a merged branch" {
+  stage_repo_with_origin main
+  stage_merged_branch main feat/done
+  KIT_ALLOW_STALE_BRANCH_EDITS=1 run bash -c "printf '{\"tool_name\":\"Edit\",\"tool_input\":{\"file_path\":\"$REPO/tracked.md\"}}' | '$HOOK'"
+  [ "$status" -eq 0 ]
+  [ -z "$output" ]
+}
+
+@test "stale: KIT_DEFAULT_BRANCH picks the branch to compare against (trunk)" {
+  stage_repo_with_origin trunk
+  stage_merged_branch trunk feat/done
+  KIT_PROTECTED_BRANCHES="trunk" KIT_DEFAULT_BRANCH=trunk run bash -c "printf '{\"tool_name\":\"Edit\",\"tool_input\":{\"file_path\":\"$REPO/tracked.md\"}}' | '$HOOK' | jq -r '.hookSpecificOutput.permissionDecision'"
+  [ "$output" = "deny" ]
+}
+
+@test "stale: the protected-branch check still wins on main itself" {
+  stage_repo_with_origin main
+  [ "$(decision Edit "$REPO/tracked.md")" = "deny" ]
+  msg="$(hook_decision Edit "$REPO/tracked.md" | jq -r '.hookSpecificOutput.permissionDecisionReason')"
+  [[ "$msg" == *"protected branch 'main'"* ]]
 }
