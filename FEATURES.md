@@ -327,7 +327,7 @@ Opt-in, per machine: `scripts/install-scripts.sh --global` installs the script, 
 
 ### Post-merge writeback reminder hook (optional, recommended)
 
-The kit's SESSION-LOG trigger is "a PR merged", not "the session is over" (#264) — but a trigger only a human remembers is the gap #263 documented. `scripts/kit-post-merge-writeback.sh` is a `PostToolUse` hook on `Bash` that recognises a successful `gh pr merge`, verifies the PR is `MERGED` via `gh pr view`, and — only in a kit-bootstrapped repo — puts a note next to the tool result: this PR, this moment, run `/session-end`. `--auto`, failed merges, unrelated commands and non-kit repos get nothing. `install-hooks.sh --global` wires it with the enforcement hooks.
+The kit's SESSION-LOG trigger is "a PR merged", not "the session is over" (#264) — but a trigger only a human remembers is the gap #263 documented. `scripts/kit-post-merge-writeback.sh` is a `PostToolUse` hook on `Bash` that recognises a successful `gh pr merge`, verifies the PR is `MERGED` via `gh pr view`, and — only in a kit-bootstrapped repo — puts a note next to the tool result: this PR, this moment, run `/session-end`. `--auto`, failed merges, unrelated commands, non-kit repos, and commands that merely *mention* `gh pr merge` (the PR is read from the invocation's own line and must have merged within the last 15 minutes) get nothing. `install-hooks.sh --global` wires it with the enforcement hooks.
 
 ### SessionStart auto-grounding hook (optional, recommended)
 

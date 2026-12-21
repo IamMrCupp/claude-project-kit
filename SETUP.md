@@ -333,6 +333,8 @@ The same hook also catches the adjacent failure ([#257](https://github.com/IamMr
 
 #264 made "a merged PR" the SESSION-LOG trigger — a long-running session has no moment that feels like the end, so "session over" never fires. The trigger was still a human remembering `/session-end` after the merge (#263's ten-day gap). `scripts/kit-post-merge-writeback.sh` runs as a `PostToolUse` hook on `Bash`: when a command containing `gh pr merge` succeeds, it confirms with `gh pr view` that the PR is `MERGED`, and in a kit-bootstrapped repo adds a note next to the tool result naming the PR and asking for the `/session-end` draft right then. Anything else — other commands, `--auto`, a merge that didn't happen, a repo without a kit working folder — is silent. It never blocks anything.
 
+Two guards keep it from firing on a command that only *mentions* `gh pr merge` — a heredoc, a commit message, a SESSION-LOG draft: the PR number is read only from the first invocation's own line (never from a stray number elsewhere in the command), and the PR must have merged recently (`mergedAt` within `KIT_POST_MERGE_MAX_AGE` seconds, default 900). Both tripped once on the kit itself, the night the hook shipped.
+
 Wired by `install-hooks.sh --global` (and `bootstrap.sh --trust-kit-paths`) alongside the two enforcement hooks. By hand, the snippet is the same shape as above under `"PostToolUse"` with `"matcher": "Bash"` and `"command": "/Users/<you>/.claude/scripts/kit-post-merge-writeback.sh"`.
 
 ## Optional: SessionStart auto-grounding hook
