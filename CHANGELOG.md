@@ -6,6 +6,14 @@ See [Upgrading an existing project](SETUP.md#upgrading-an-existing-project) for 
 
 ---
 
+## [1.15.0](https://github.com/IamMrCupp/claude-project-kit/compare/v1.14.1...v1.15.0) (2026-12-24)
+
+
+### Features
+
+* **memory:** make /session-handoff the close for spawned sessions ([f2e9d49](https://github.com/IamMrCupp/claude-project-kit/commit/f2e9d490780776f7e49168f49c9a990e0e23a2f6))
+* **memory:** make /session-handoff the close for spawned sessions ([841250e](https://github.com/IamMrCupp/claude-project-kit/commit/841250e0ddfb80736809027f05a56d04241b687c))
+
 ## [1.14.1](https://github.com/IamMrCupp/claude-project-kit/compare/v1.14.0...v1.14.1) (2026-12-21)
 
 
