@@ -92,7 +92,7 @@ log_entry() {   # <YYYY-MM-DD>
   [[ "$output" == *"newest entry:        2026-01-10"* ]]
   [[ "$output" == *"3 on origin/main (newest 2026-01-16)"* ]]
   [[ "$output" == *"merged PRs unlogged: #7 #9"* ]]
-  [[ "$output" == *"/session-end"* ]]
+  [[ "$output" == *"run /session-handoff"* ]]
 }
 
 @test "release automation commits after the entry are ignored" {

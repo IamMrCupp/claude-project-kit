@@ -1,6 +1,6 @@
 ---
 name: Keep rolling — through this brief's items, and no further
-description: When told to keep rolling / not stop to ask, work through the next item in THIS session's brief or THIS phase's checklist without pausing for confirmation. It is not permission to build what you found along the way, touch anything shared or public, or move to another repo or tracker. Issue-first, session scope, and `/session-end` still apply. (Scope line for an autonomy memory — `check-autonomy-scope.sh` flags autonomy memories that lack one.)
+description: When told to keep rolling / not stop to ask, work through the next item in THIS session's brief or THIS phase's checklist without pausing for confirmation. It is not permission to build what you found along the way, touch anything shared or public, or move to another repo or tracker. Issue-first, session scope, and `/session-handoff` still apply. (Scope line for an autonomy memory — `check-autonomy-scope.sh` flags autonomy memories that lack one.)
 type: feedback
 ---
 
@@ -16,7 +16,7 @@ type: feedback
 
 At each of those, stop and report. "Keep rolling" resumes when the user says so.
 
-**How it fits the other rules:** issue-first ([[feedback_no_tracker_creation]]), branch first ([[feedback_no_work_on_main]]), the session's scope ([[feedback_session_scope]]), and the close ([[feedback_chips_use_the_kit]] point 4: `/session-end`, its confirmation, stop) all still apply. "Don't stop to ask" removes the *are you sure you want to continue?* pause between items in scope. It removes nothing else.
+**How it fits the other rules:** issue-first ([[feedback_no_tracker_creation]]), branch first ([[feedback_no_work_on_main]]), the session's scope ([[feedback_session_scope]]), and the close ([[feedback_chips_use_the_kit]] point 4: `/session-handoff`, stop) all still apply. "Don't stop to ask" removes the *are you sure you want to continue?* pause between items in scope. It removes nothing else.
 
 **Why:** an autonomy memory with no scope line is how scope creep gets justified. A session read "keep rolling through checklist items, don't stop to ask" as permission to continue into unrelated work, then into another repo's issue, then to change a config file on a machine another session was using. Each step was "the next thing", and nothing said whose next thing. The limits above are what the memory should have said.
 

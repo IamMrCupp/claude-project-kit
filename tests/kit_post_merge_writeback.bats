@@ -40,14 +40,15 @@ payload() {
     '{hook_event_name:"PostToolUse", tool_name:"Bash", cwd:$d, tool_input:{command:$c}, tool_response:{stdout:"",stderr:"",interrupted:false}}'
 }
 
-@test "post-merge hook speaks after a verified gh pr merge, naming the PR and /session-end" {
+@test "post-merge hook speaks after a verified gh pr merge, naming the PR and /session-handoff" {
   run bash -c "$(declare -f payload); TEST_REPO='$TEST_REPO'; payload 'gh pr merge 42 --merge' | '$HOOK'"
   [ "$status" -eq 0 ]
   [ "$(printf '%s' "$output" | jq -r '.hookSpecificOutput.hookEventName')" = "PostToolUse" ]
   ctx="$(printf '%s' "$output" | jq -r '.hookSpecificOutput.additionalContext')"
   [[ "$ctx" == *"PR #42"* ]]
   [[ "$ctx" == *"feat: the thing"* ]]
-  [[ "$ctx" == *"/session-end"* ]]
+  [[ "$ctx" == *"run /session-handoff"* ]]
+  [[ "$ctx" != *"/session-end"* ]]
   [[ "$ctx" == *"$TEST_WF"* ]]
   grep -q 'pr view 42' "$FAKE_GH_LOG"
 }

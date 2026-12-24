@@ -105,7 +105,7 @@ that falls behind silently (#263). Run the read-only lint:
 - `exit=0` + "is current (newest entry …)" → clean.
 - `exit=1` → the log is behind: it prints the newest entry date, how many
   commits on `origin/<default>` postdate it, and the merged PR numbers with
-  no entry. Quote that block in the verdict and name `/session-end` as the fix.
+  no entry. Quote that block in the verdict and name `/session-handoff` as the fix.
 - `exit=2` or "command not found" → helper not installed; point at
   `scripts/install-scripts.sh --global`. Not a gap hit.
 - "nothing to check" / "nothing to compare" (exit 0) → no log, no dated
@@ -123,6 +123,6 @@ Followed by a one-line verdict on the next line:
 - **MISMATCH** — disk MEMORY.md and runtime auto-memory differ; quote the specific signal (e.g. "disk has 22 entries, runtime has 4").
 - **MISSING** — one or more expected files not found at their resolved paths.
 - **DRIFT** — Step 5 found a CONTEXT.md convention contradicting its owning `feedback_*` memory; quote the CONFLICT block. Auto-memory is the source of truth (#258).
-- **GAP** — Step 6 found commits on the default branch dated after the newest SESSION-LOG entry; quote the block. The fix is `/session-end`, not a code change (#263).
+- **GAP** — Step 6 found commits on the default branch dated after the newest SESSION-LOG entry; quote the block. The fix is `/session-handoff`, not a code change (#263).
 
 Don't propose fixes. If MISMATCH, MISSING, DRIFT, or GAP fires, tell me which one and let me decide next steps.
