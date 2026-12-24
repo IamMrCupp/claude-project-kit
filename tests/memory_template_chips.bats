@@ -5,12 +5,12 @@
 # only what its brief says. `feedback_chips_use_the_kit.md` tells Claude to open
 # every brief in a kit project with the kit itself — /session-start, the
 # auto-memory rules the task will hit, issue-first when the tracker is
-# user-owned, /session-end as the close — then the scope block from
+# user-owned, /session-handoff as the close — then the scope block from
 # `feedback_session_scope.md`, and to say nothing about the kit when it isn't
 # present. #285 rewrote the rule for `start_session` (the app no longer has
 # `spawn_task`; a rule naming a missing tool is a rule a model skips). #286
 # added the scope block. #288 made /session-end's confirmation the closing
-# question.
+# question; #322 moved the close to /session-handoff, which writes without asking.
 #
 # Also guards the template set as a whole: every shipped memory template must
 # have an index line in memory-templates/MEMORY.md, because auto-memory loads
@@ -24,6 +24,8 @@ SCOPE="$TEMPLATES/feedback_session_scope.md"
 MEMORY_INDEX="$TEMPLATES/MEMORY.md"
 EXAMPLE_INDEX="$KIT_ROOT/examples/widget-tracker/memory-example/MEMORY.md"
 SESSION_END_CMD="$KIT_ROOT/templates/.claude/commands/session-end.md"
+HANDOFF_CMD="$KIT_ROOT/templates/.claude/commands/session-handoff.md"
+ROLLING="$TEMPLATES/feedback_keep_rolling.md"
 
 # Only the bootstrap test builds a sandbox; the rest are static reads.
 teardown() { [ -z "${TEST_TMP:-}" ] || bootstrap_teardown; }
@@ -70,9 +72,9 @@ assert_links_resolve() {
   grep -q '3\. \*\*Issue-first when the tracker is user-owned\*\* (\[\[feedback_no_tracker_creation\]\])' "$CHIPS"
 }
 
-@test "chip rule finishes with /session-end as the close, whose confirmation is the closing question (#288)" {
-  grep -q '4\. \*\*Finish with `/session-end` — it is the close' "$CHIPS"
-  grep -q 'that question is `/session-end`.s confirmation of the drafted entries' "$CHIPS"
+@test "chip rule finishes with /session-handoff as the close, not /session-end (#322)" {
+  grep -q '4\. \*\*Finish with `/session-handoff` — it is the close' "$CHIPS"
+  grep -q 'Not `/session-end`: that one stops and waits for a yes' "$CHIPS"
 }
 
 @test "chip rule says the four points go in prompt for fresh starts and in the brief for fork starts (#285)" {
@@ -98,7 +100,7 @@ assert_links_resolve() {
   grep -q '^> \*\*Scope:\*\* this brief only' "$CHIPS"
   grep -q '^> \*\*Sessions:\*\* start, fork, or propose none unless this brief says you may' "$CHIPS"
   grep -q '^> \*\*Shared resources:\*\* .*read-only unless named here' "$CHIPS"
-  grep -q '^> \*\*Finish:\*\* report what was done and what was not, run `/session-end`' "$CHIPS"
+  grep -q '^> \*\*Finish:\*\* report what was done and what was not, run `/session-handoff`, then stop' "$CHIPS"
 }
 
 @test "chip rule says nothing about the kit when the kit is absent" {
@@ -134,9 +136,10 @@ assert_links_resolve() {
   grep -q '4\. \*\*The finish is fixed\.\*\*' "$SCOPE"
 }
 
-@test "scope rule is issue-first for out-of-scope work and ends with /session-end's confirmation (#288)" {
+@test "scope rule is issue-first for out-of-scope work and ends with /session-handoff (#322)" {
   grep -q 'filed as an issue' "$SCOPE"
-  grep -q 'run `/session-end`, answer its confirmation as the last question, then stop' "$SCOPE"
+  grep -q 'run `/session-handoff`, which writes without asking, then stop' "$SCOPE"
+  grep -q 'Then `/session-handoff`, then stop' "$SCOPE"
 }
 
 @test "scope rule and chip rule link each other" {
@@ -146,13 +149,24 @@ assert_links_resolve() {
 }
 
 # ---------------------------------------------------------------------------
-# /session-end is the close (#288)
+# /session-handoff is the close (#322, was /session-end in #288)
 # ---------------------------------------------------------------------------
 
-@test "session-end command tells a briefed session that its confirmation is the closing question (#288)" {
-  grep -q 'command is the close' "$SESSION_END_CMD"
-  grep -q 'that question is the confirmation below' "$SESSION_END_CMD"
+@test "session-handoff command says it is the close for a briefed session (#322)" {
+  grep -q '^description: .*The close for spawned sessions' "$HANDOFF_CMD"
+  grep -q 'command is the close' "$HANDOFF_CMD"
+  grep -q 'feedback_session_scope' "$HANDOFF_CMD"
+}
+
+@test "session-end command sends a briefed session to /session-handoff (#322)" {
+  grep -q "command isn't the close — \`/session-handoff\` is" "$SESSION_END_CMD"
   grep -q 'feedback_session_scope' "$SESSION_END_CMD"
+}
+
+@test "keep-rolling rule names /session-handoff as the close (#322)" {
+  grep -q 'point 4: `/session-handoff`, stop' "$ROLLING"
+  run grep -c '/session-end' "$ROLLING"
+  [ "$output" -eq 0 ]
 }
 
 # ---------------------------------------------------------------------------

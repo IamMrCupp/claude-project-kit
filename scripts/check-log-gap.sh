@@ -108,7 +108,7 @@ prs="$(printf '%s\n' "$later" | grep -oE 'Merge pull request #[0-9]+' | grep -oE
   echo "  newest entry:        $newest_entry"
   echo "  commits after it:    $count on $ref (newest $newest_commit)"
   [ -n "$prs" ] && echo "  merged PRs unlogged: $prs"
-  echo "  → run /session-end (or /session-handoff) and write the entry for that work."
+  echo "  → run /session-handoff to write the entry for that work (/session-end to review it first)."
   echo "    log: $LOG"
 } >&2
 exit 1

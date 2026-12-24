@@ -1,6 +1,6 @@
 ---
 name: Spawned sessions must be told to use the kit, and told their scope
-description: In a kit-bootstrapped project, every session started with `start_session` (or an older `spawn_task` chip) gets a brief that opens with the kit — `/session-start` first, the auto-memory rules the task will hit, issue-first when the tracker is user-owned, `/session-end` as the close — and carries the scope block from `feedback_session_scope`. The four kit points go in `prompt` for `fresh` starts and in the brief for `fork` starts too; `background` carries the binding constraints, not only the goal. If the kit isn't present, the brief says nothing about it.
+description: In a kit-bootstrapped project, every session started with `start_session` (or an older `spawn_task` chip) gets a brief that opens with the kit — `/session-start` first, the auto-memory rules the task will hit, issue-first when the tracker is user-owned, `/session-handoff` as the close — and carries the scope block from `feedback_session_scope`. The four kit points go in `prompt` for `fresh` starts and in the brief for `fork` starts too; `background` carries the binding constraints, not only the goal. If the kit isn't present, the brief says nothing about it.
 type: feedback
 ---
 
@@ -11,14 +11,14 @@ Open every brief with these four points, then the scope block, then the task:
 1. **Invoke `/session-start`** — loads `CONTEXT.md`, `SESSION-LOG.md`, and the current phase checklist from the working folder ([[reference_ai_working_folder]]). Say to run it even though the SessionStart hook may already have loaded the files: it is a cheap re-read, and the hand-back is how the session shows it is grounded.
 2. **Follow this project's auto-memory rules — and name the ones the task will hit.** "Follow the rules" on its own gets skimmed past. Spell out the ones in play: branch naming ([[feedback_branch_naming]]), branch first and from an up-to-date base ([[feedback_no_work_on_main]], [[feedback_branch_base]]), signed single-line commits with no AI co-author trailer ([[feedback_commit_format]]), merge commits only ([[feedback_merge_strategy]]), push and watch CI ([[feedback_push_branches]], [[feedback_watch_ci_in_background]]), no manual tagging when release automation is configured ([[feedback_release_per_pr]]). Add any project-specific rule the task touches — a CI toolchain to validate against, another session's open PRs to check before merging.
 3. **Issue-first when the tracker is user-owned** ([[feedback_no_tracker_creation]]) — open the issue before the work; the PR closes it. For an externally-owned tracker, reference the existing ticket instead.
-4. **Finish with `/session-end` — it is the close.** It drafts the SESSION-LOG / CONTEXT updates and waits for the user's confirmation. The desktop app tells sessions to end each turn with one closing question that it turns into buttons; for a spawned session that question is `/session-end`'s confirmation of the drafted entries. Not "drafts are ready, write them?" as a separate step, not "what next?". A session that stops at either of those leaves no SESSION-LOG entry when the user archives it or never answers.
+4. **Finish with `/session-handoff` — it is the close.** It writes the SESSION-LOG / CONTEXT updates straight away, with no confirmation, so the entry exists even if the user archives the session or never answers. Not `/session-end`: that one stops and waits for a yes. Don't end on "drafts are ready, write them?" or "what next?" either.
 
 **The scope block** — paste it into every brief, after the four points and before the task ([[feedback_session_scope]] has the reasoning):
 
 > **Scope:** this brief only. Work you find outside it — a nearby bug, an adjacent feature, another repo — gets filed as an issue and a line in your report, not built.
 > **Sessions:** start, fork, or propose none unless this brief says you may. Follow-ups go in your report; the parent decides.
 > **Shared resources:** config, fixtures, build output, and installed tools on a machine or in a folder other sessions use are read-only unless named here. Ask first.
-> **Finish:** report what was done and what was not, run `/session-end`, make its confirmation your last question, then stop.
+> **Finish:** report what was done and what was not, run `/session-handoff`, then stop.
 
 **`start_session` mechanics the brief has to respect:**
 - **`initiation`:** `user_asked` starts the session now. `offer` shows the user a card and waits for "New session" or "Do it here". `own_initiative` is a proposal card the user has to start. Only the first two are yours to send from inside a task; a spawned session sends none unless its brief allows it.

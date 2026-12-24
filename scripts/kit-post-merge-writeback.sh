@@ -4,7 +4,7 @@
 #
 # Why: #264 made "a merged PR" the trigger for writing the SESSION-LOG entry,
 # because a long-running session has no moment that feels like the end. But
-# the trigger was still a human remembering to run /session-end — the same
+# the trigger was still a human remembering to run the write-up — the same
 # class of thing that produced the ten-day gap in #263. This hook fires at
 # the one moment the branch name, PR number, commit list and reasoning are
 # all still in front of the model, and says so.
@@ -103,8 +103,8 @@ label="PR${pr:+ #$pr}"
 [ -n "$title" ] && label="$label — $title"
 
 msg="$label just merged. That is the SESSION-LOG writeback trigger (kit rule: a merged PR, not \"the session is over\").
-Draft the entry now, while the branch, PR, commit list and reasoning are still in front of you:
-run /session-end — it drafts the SESSION-LOG.md entry and CONTEXT.md status update and waits for a yes before writing.
+Write the entry now, while the branch, PR, commit list and reasoning are still in front of you:
+run /session-handoff — it writes the SESSION-LOG.md entry and CONTEXT.md status update without stopping to ask.
 Working folder: $wf${url:+
 PR: $url}"
 

@@ -41,11 +41,11 @@ For every flagged lint, read both sources it compared and answer, in this order:
 | Lint | The two sources | Which wins | The fix |
 |---|---|---|---|
 | `check-convention-drift.sh` | `CONTEXT.md` → *Working Rules* vs the owning `feedback_*.md` in auto-memory | **Auto-memory.** Mutable conventions live there; `CONTEXT.md` only points at them (CONVENTIONS.md → Auto-memory, #258) | Replace the restated rule in `CONTEXT.md` with a pointer line (`Merge strategy → feedback_merge_strategy`). Quote the exact line to change. |
-| `check-log-gap.sh` | newest `## Session: YYYY-MM-DD` in `SESSION-LOG.md` vs commits on `origin/<default>` | **The repo.** The log is behind; the commits happened | `/session-end` (or `/session-handoff`) writes the missing entry. List the unlogged PR numbers the lint printed so the entry has its inputs. Not a code change. |
+| `check-log-gap.sh` | newest `## Session: YYYY-MM-DD` in `SESSION-LOG.md` vs commits on `origin/<default>` | **The repo.** The log is behind; the commits happened | `/session-handoff` writes the missing entry (`/session-end` to review it first). List the unlogged PR numbers the lint printed so the entry has its inputs. Not a code change. |
 | `check-autonomy-scope.sh` | a `feedback_*.md` that says "keep rolling" vs the scope line it should carry | **The rule.** Autonomy without a scope line is how scope creep gets justified (#286, #289) | Add a scope line to that memory file: whose items, where it stops, how it fits the other rules. Point at `feedback_keep_rolling.md` for the shape. |
 | `check-install-drift.sh` | installed `~/.claude/{scripts,commands,agents}` vs the kit checkout in `.kit-source` | **Usually the kit.** Installed copies are write-once and go stale; the checkout moved on | `scripts/install-scripts.sh --global --force-update` and `scripts/install-commands.sh --global --force-update` (or `scripts/upgrade.sh`). **Exception:** if the user customised the file on purpose, the fix is to copy it under a new name — kit-shipped names get overwritten on update. Ask which it is when the diff isn't obviously an upstream change. |
 
-When two flags share a cause (a missed `/session-end` often shows as both a log gap and a stale CONTEXT.md status line), say so once and give one fix.
+When two flags share a cause (a missed write-up often shows as both a log gap and a stale CONTEXT.md status line), say so once and give one fix.
 
 ## Hand back
 
@@ -55,4 +55,4 @@ One block per flagged lint:
 - **Authority** — which source wins and why (cite the convention or issue).
 - **Fix** — the exact command, or the exact line to change and what to change it to.
 
-Then a one-line verdict: **HEALTHY** (all clear), **NEEDS WRITEBACK** (log gap / status drift — the fix is `/session-end`), **NEEDS UPGRADE** (install drift — the fix is the installers), or **NEEDS EDIT** (convention or scope drift — the fix is a file edit you've spelled out). Don't propose fixes beyond what the lints found, and don't apply any of them.
+Then a one-line verdict: **HEALTHY** (all clear), **NEEDS WRITEBACK** (log gap / status drift — the fix is `/session-handoff`), **NEEDS UPGRADE** (install drift — the fix is the installers), or **NEEDS EDIT** (convention or scope drift — the fix is a file edit you've spelled out). Don't propose fixes beyond what the lints found, and don't apply any of them.
