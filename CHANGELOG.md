@@ -6,6 +6,14 @@ See [Upgrading an existing project](SETUP.md#upgrading-an-existing-project) for 
 
 ---
 
+## [1.15.1](https://github.com/IamMrCupp/claude-project-kit/compare/v1.15.0...v1.15.1) (2026-12-29)
+
+
+### Documentation
+
+* **readme:** there are four starter agents ([9f7270e](https://github.com/IamMrCupp/claude-project-kit/commit/9f7270e5c14d2428dc63c0854c3a120ff1bd4dd3))
+* **readme:** there are four starter agents ([506f301](https://github.com/IamMrCupp/claude-project-kit/commit/506f3011c10776a6e0df7cb434b098a9932106c8))
+
 ## [1.15.0](https://github.com/IamMrCupp/claude-project-kit/compare/v1.14.1...v1.15.0) (2026-12-24)
 
 
