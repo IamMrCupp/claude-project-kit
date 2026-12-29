@@ -75,7 +75,7 @@ That kicks off interactive mode: it asks for the working-folder path, project na
 - **Auto-memory seeding** — starter memory files for role, conventions, project context, and external references, with placeholder substitution from your repo (`{{PROJECT_NAME}}`, `{{REPO_SLUG}}`, etc.).
 - **Phase-based planning docs** — `plan.md` + per-phase checklist + `implementation.md` give Claude scoped, numbered tasks instead of a wall of intent.
 - **SEED-PROMPT auto-fill** — point Claude at one file and it deep-reads your repo, fills `CONTEXT.md`, drafts `research.md`, flags inferences, and stops for your review.
-- **Starter agents** — `code-reviewer` (universal), `session-summarizer` (kit-aware), and `research-question` (universal, built for parallel fan-out), staged in the working folder; copy into your repo to activate.
+- **Starter agents** — `code-reviewer` (universal), `session-summarizer` (kit-aware), `research-question` (universal, built for parallel fan-out), and `kit-doctor` (kit-aware, explains what the drift checks found), staged in the working folder; copy into your repo to activate.
 - **Starter slash commands** — `/session-start`, `/session-verify`, `/refresh-context`, `/close-phase`, `/session-end`, `/session-handoff`, `/pull-ticket`, `/archive-ticket`, `/run-acceptance`, `/research`, `/plan`. Install once globally with `scripts/install-commands.sh --global` (recommended) or per-repo with `--project <path>`.
 - **Auto-grounding `SessionStart` hook** — `scripts/kit-session-start.sh` injects a grounding floor (working folder, phase/status, newest `SESSION-LOG.md` entry, lint verdicts, open-PR flags) at the start of every session in a kit repo, so you never have to remember `/session-start`. Fail-open and silent in non-kit repos; a ≤25-line floor by default, `KIT_SESSION_FULL=1` for the full load. Registered by `bootstrap.sh --trust-kit-paths`.
 - **Enforcement hooks, wired for you** — `scripts/install-hooks.sh --global` registers the kit's hooks in `~/.claude/settings.json` — the two `PreToolUse` enforcement hooks (commit-format, branch-first) and the `PostToolUse` reminder that fires the SESSION-LOG writeback the moment `gh pr merge` succeeds — idempotently and with a backup; `--clear-attribution` also hides Claude Code's own commit / PR attribution. `bootstrap.sh --trust-kit-paths` runs both. Hooks are the layer that holds no matter what the model decides — CLAUDE.md and auto-memory are context, not enforcement.
@@ -90,7 +90,7 @@ See [FEATURES.md](FEATURES.md) for one-paragraph-per-feature detail with example
 
 ## What this is / isn't
 
-- **Is:** a workflow scaffold layered on top of Claude Code — templates, memory starters, conventions, three starter agents, eleven starter slash commands.
+- **Is:** a workflow scaffold layered on top of Claude Code — templates, memory starters, conventions, four starter agents, eleven starter slash commands.
 - **Isn't:** a Claude Code plugin, a replacement for `CLAUDE.md`, or a project tracker. It complements all three.
 
 ## Why this works
@@ -176,7 +176,7 @@ Works the same for greenfield repos and ones you're adopting it on mid-stream �
 │   │   ├── workspace-CONTEXT.md   ← cross-repo overview (--workspace)
 │   │   └── ticket.md              ← per-ticket scratchpad shape
 │   └── .claude/             ← starter agents + slash commands (staged in WF)
-│       ├── agents/          ← code-reviewer, session-summarizer
+│       ├── agents/          ← code-reviewer, session-summarizer, research-question, kit-doctor
 │       ├── commands/        ← /session-start, /session-verify, /refresh-context, /close-phase, /session-end, /session-handoff, /pull-ticket, /run-acceptance, /research, /plan
 │       └── README.md        ← how to copy into your target repo
 ├── examples/                ← filled-in reference — read, don't copy
